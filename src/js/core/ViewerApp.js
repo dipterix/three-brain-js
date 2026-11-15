@@ -158,6 +158,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     $RAVEmsg.style.top = "50%";
     $RAVEmsg.style.transform = "translate(0, -50%)";
     $RAVEmsg.style.textAlign = "center";
+    $RAVEmsg.style.color = "var(--btn-fg)";
     $RAVEmsg.innerHTML = 'Learn more about RAVE <a href="https://rave.wiki/" target="_blank" style="color: var(--tp-blade-foreground-color);">rave.wiki</a>';
 
     $RAVEmsgWrapper.appendChild($RAVEmsg);

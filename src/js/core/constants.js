@@ -290,8 +290,8 @@ CONSTANTS.GEOMETRY = {
   "focus-marker-size": 3.0,
   // Backtick snap to the clickable object nearest the crosshair: it reaches
   // this far (mm) past the side views' frustum, and never past the maximum
-  "crosshair-snap-margin": 5,
-  "crosshair-snap-max-distance": 10,
+  "crosshair-snap-margin": 500,
+  "crosshair-snap-max-distance": 1000,
   // `Radius Ratio`: the smallest radius (mm) it draws a contact at, by the
   // contact's own radius, as [ own radius at least, smallest radius ] pairs,
   // largest first; a contact smaller than all of them gets

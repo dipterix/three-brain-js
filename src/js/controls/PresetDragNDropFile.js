@@ -25,6 +25,8 @@ function registerDragNDropFile( ViewerControlCenter ){
     // $dragdropWrapper.style.width = "100%";
     $dragdropWrapper.style.minHeight = "80px";
     $dragdropWrapper.style.border = "1px dashed var(--tp-blade-foreground-color)";
+    $dragdropWrapper.style.backgroundColor = "var(--tp-base-background-color)";
+    $dragdropWrapper.style.color = "var(--tp-blade-foreground-color)";
     $dragdropWrapper.style.textAlign = "center";
     $dragdropWrapper.style.borderRadius = "1em";
     $dragdropWrapper.style.padding = "0.5em";
