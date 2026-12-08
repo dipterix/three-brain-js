@@ -361,7 +361,7 @@ class ViewerControlCenter extends EventDispatcher {
       lastTime : Date.now()
     };
     this.bindKeyboard({
-      codes     : CONSTANTS.USE_RULER,
+      codes     : CONSTANTS.KEY_USE_RULER,
       // shiftKey  : false,
       ctrlKey   : false,
       altKey    : false,

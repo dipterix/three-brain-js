@@ -92,7 +92,7 @@ CONSTANTS.ZINDEX_BASE = 1;
 // You can only change which key is pressed. However, you cannot change shift & ctrl or alt
 // To do that you must go into the code
 CONSTANTS.KEY_DEBUG                   = "KeyD";         // `cmd+opt+shift+D` - Debug
-CONSTANTS.USE_RULER                   = "KeyR";         // `r` - Ruler
+CONSTANTS.KEY_USE_RULER               = "KeyR";         // `r` - Ruler
 CONSTANTS.KEY_RAYCASTER_ALL           = "KeyF";         // `f` - Hold key F to raycaster on all objects and highlight the first intersection
 CONSTANTS.KEY_CYCLE_FOCUS_TYPE        = "KeyF";         // `⇧F` - cycle through the focus-mode object types
 CONSTANTS.KEY_HIDDEN_FEATURES         = "KeyH";         // `cmd+opt+shift+H` - Hidden gems
