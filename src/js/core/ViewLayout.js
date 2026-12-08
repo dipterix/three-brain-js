@@ -14,11 +14,11 @@
 
 const VIEW_LAYOUTS = [
   "3dview",
-  "sliceview-twobytwo",
-  "sliceview-axial",
-  "sliceview-coronal",
-  "sliceview-sagittal",
-  "sliceview-flat",
+  "2x2 (ITKSnap style)",
+  "axial-focused",
+  "coronal-focused",
+  "sagittal-focused",
+  "flat-layout",
 ];
 
 // the order the small panels of a featured layout are stacked in
@@ -41,7 +41,7 @@ function layoutFlat( width, height ) {
   const s = Math.floor( Math.min( width / 4, height ) ),
         top = Math.floor( ( height - s ) / 2 );
   return {
-    mode   : "sliceview-flat",
+    mode   : "flat-layout",
     main   : { left: 3 * s, top: top, width: width - 3 * s, height: s },
     slices : {
       axial    : square( 0, top, s ),
@@ -57,7 +57,7 @@ function layoutTwoByTwo( width, height ) {
         left = Math.floor( ( width - 2 * s ) / 2 ),
         top = Math.floor( ( height - 2 * s ) / 2 );
   return {
-    mode   : "sliceview-twobytwo",
+    mode   : "2x2 (ITKSnap style)",
     main   : {
       left   : left + s,
       top    : top + s,
@@ -117,7 +117,7 @@ function layoutFeatured( featured, width, height ) {
  *   main: { left: number, top: number, width: number, height: number },
  *   slices: null | Object<string, { left: number, top: number, size: number }> }}
  *   `mode` is the layout actually used: a featured layout narrower than 4:3
- *   falls back to `sliceview-twobytwo`. `slices` is `null` in `3dview`, where
+ *   falls back to `2x2 (ITKSnap style)`. `slices` is `null` in `3dview`, where
  *   the panels keep their floating positions. `view` is the size the layout
  *   was computed for.
  */
@@ -126,19 +126,19 @@ function computeViewLayout( mode, width, height ) {
   height = Math.floor( height );
   let layout;
   switch ( mode ) {
-    case "sliceview-flat":
+    case "flat-layout":
       layout = layoutFlat( width, height );
       break;
-    case "sliceview-axial":
+    case "axial-focused":
       layout = layoutFeatured( "axial", width, height );
       break;
-    case "sliceview-coronal":
+    case "coronal-focused":
       layout = layoutFeatured( "coronal", width, height );
       break;
-    case "sliceview-sagittal":
+    case "sagittal-focused":
       layout = layoutFeatured( "sagittal", width, height );
       break;
-    case "sliceview-twobytwo":
+    case "2x2 (ITKSnap style)":
       layout = layoutTwoByTwo( width, height );
       break;
     default:
