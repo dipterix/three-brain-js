@@ -2064,6 +2064,11 @@ function register_controls_localization( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_R,
+        name       : 'Move contact right / left',
+        folderName : folderName,
+      },
       callback  : ( event ) => {
         if( event.shiftKey ) {
           adjust_electrode_position({ axis : 'x' , step : -0.1 });
@@ -2079,6 +2084,11 @@ function register_controls_localization( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_A,
+        name       : 'Move contact anterior / posterior',
+        folderName : folderName,
+      },
       callback  : ( event ) => {
         if( event.shiftKey ) {
           adjust_electrode_position({ axis : 'y' , step : -0.1 });
@@ -2094,6 +2104,11 @@ function register_controls_localization( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_S,
+        name       : 'Move contact superior / inferior',
+        folderName : folderName,
+      },
       callback  : ( event ) => {
         if( event.shiftKey ) {
           adjust_electrode_position({ axis : 'z' , step : -0.1 });
@@ -2109,6 +2124,11 @@ function register_controls_localization( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_QUATERNION,
+        name       : 'Rotate shaft',
+        folderName : folderName,
+      },
       callback  : ( event ) => {
         if( event.shiftKey ) {
           rotateElectrodePrototype({ degree : -1 });

@@ -177,6 +177,11 @@ class ViewerControlCenter extends EventDispatcher {
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_NEXT,
+        name       : 'Next contact',
+        folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
+      },
       callback  : () => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
         this.canvas.needsUpdate = true;
@@ -262,6 +267,11 @@ class ViewerControlCenter extends EventDispatcher {
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_PREV,
+        name       : 'Previous contact',
+        folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
+      },
       callback  : () => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
         let previousObject;
@@ -338,6 +348,11 @@ class ViewerControlCenter extends EventDispatcher {
       altKey    : false,
       metaKey   : false,
       metaIsCtrl: false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_ZOOM,
+        name       : 'Zoom out / in',
+        folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
+      },
       callback  : ( event ) => {
         const camera = this.canvas.mainCamera;
         let zoom = camera.zoom;
@@ -367,6 +382,12 @@ class ViewerControlCenter extends EventDispatcher {
       altKey    : false,
       metaKey   : false,
       metaIsCtrl: false,
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_USE_RULER,
+        name       : 'Ruler (hold R and click)',
+        folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
+        title      : '⇧R resets the ruler; press R twice quickly to undo the last point',
+      },
       callback  : [
         ( event ) => {
 
@@ -710,9 +731,21 @@ class ViewerControlCenter extends EventDispatcher {
         onKeyUpCallback( event );
       });
     }
+    // `tooltip` puts the key badge `tooltip.key` on the panel row `tooltip.name`
+    // and lists the shortcut in the cheatsheet, grouped by `tooltip.folderName`.
+    // A name with no row only lists it (the fake controller's `tooltip` does
+    // nothing). `tooltip: null` keeps a shortcut hidden.
     if( tooltip && typeof tooltip === "object" ) {
       const controller = this.gui.getController( tooltip.name, tooltip.folderName );
       controller.tooltip( tooltip.title, tooltip.key );
+      if( typeof tooltip.key === "string" ) {
+        this.gui.keyboardShortcuts.push({
+          key        : tooltip.key,
+          name       : tooltip.name,
+          folderName : tooltip.folderName,
+          title      : tooltip.title,
+        });
+      }
     }
   }
 

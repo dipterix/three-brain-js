@@ -40,11 +40,6 @@ function registerPresetFocusObject( ViewerControlCenter ){
     // seed the canvas so a pick before any user interaction still has a type
     this.canvas.set_state( 'focusModeObjectType', controller.getValue() );
 
-    controller.tooltip(
-      'Hold F and click to focus an object of this type; ⇧F cycles the type',
-      CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE
-    );
-
     // `F` held enables focus mode.
     //
     // `shiftKey: false` so it does not also fire for the cycle binding below.
@@ -91,6 +86,13 @@ function registerPresetFocusObject( ViewerControlCenter ){
       altKey    : false,
       metaKey   : false,
       metaIsCtrl: false,
+      // the key text `f/⇧F` also covers the hold-`F` binding above
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE,
+        name       : 'Focus Object Type',
+        folderName : folderName,
+        title      : 'Hold F and click to focus an object of this type; ⇧F cycles the type',
+      },
       callback  : () => {
         const current = FOCUS_OBJECT_TYPES.indexOf( controller.getValue() );
         const next = ( current + 1 ) % FOCUS_OBJECT_TYPES.length;

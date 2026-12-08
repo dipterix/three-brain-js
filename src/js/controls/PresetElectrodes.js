@@ -256,6 +256,12 @@ function registerPresetElectrodes( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      // also covers the ⇧` rewind binding below
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_SNAP_NEAREST_CLICKABLE,
+        name       : 'Snap crosshair to nearest electrode / rewind',
+        folderName : folderName,
+      },
       callback  : ( event ) => {
         const intent = this.canvas.get_state( "backtickIntent", "snap-nearest-clickable" );
         if( intent !== "snap-nearest-clickable" ) { return; }

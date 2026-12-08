@@ -161,6 +161,16 @@ class ViewerApp extends ThrottledEventDispatcher {
     $RAVEmsg.style.color = "var(--btn-fg)";
     $RAVEmsg.innerHTML = 'Learn more about RAVE <a href="https://rave.wiki/" target="_blank" style="color: var(--tp-blade-foreground-color);">rave.wiki</a>';
 
+    // second line: opens the keyboard shortcut cheatsheet (built further below)
+    const $cheatsheetLine = document.createElement('div');
+    $cheatsheetLine.innerText = 'Keyboard shortcuts: ';
+    const $cheatsheetLink = document.createElement('a');
+    $cheatsheetLink.href = '#';
+    $cheatsheetLink.innerText = 'cheatsheet';
+    $cheatsheetLink.style.color = 'var(--tp-blade-foreground-color)';
+    $cheatsheetLine.appendChild( $cheatsheetLink );
+    $RAVEmsg.appendChild( $cheatsheetLine );
+
     $RAVEmsgWrapper.appendChild($RAVEmsg);
     this.$brandWrapper.appendChild($RAVEmsgWrapper);
 
@@ -179,7 +189,92 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.$message.style.textShadow = "2px 0 2px #fff, -2px 0 2px #fff, 0 2px 2px #fff, 0 -2px 2px #fff, 1px 1px 2px #fff, -1px -1px 2px #fff, 1px -1px 2px #fff, -1px 1px 2px #fff";
 
     this.$messageWrapper.appendChild(this.$message);
-    
+
+    // Keyboard shortcut cheatsheet: a see-through layer over the whole viewer.
+    // Its list is rebuilt from `controllerGUI.keyboardShortcuts` on every open,
+    // because the control panel (and with it the bound keys) can be rebuilt.
+    const $cheatsheet = document.createElement('div');
+    $cheatsheet.classList.add( 'threejs-brain-cheatsheet', 'hidden' );
+
+    const $cheatsheetContent = document.createElement('div');
+    $cheatsheetContent.classList.add( 'threejs-brain-cheatsheet-content' );
+
+    const $cheatsheetHeader = document.createElement('div');
+    $cheatsheetHeader.classList.add( 'threejs-brain-cheatsheet-header' );
+    const $cheatsheetTitle = document.createElement('span');
+    $cheatsheetTitle.innerText = 'Keyboard shortcuts';
+    const $cheatsheetClose = document.createElement('button');
+    $cheatsheetClose.type = 'button';
+    $cheatsheetClose.innerText = '×';
+    $cheatsheetClose.setAttribute( 'aria-label', 'Close' );
+    $cheatsheetHeader.append( $cheatsheetTitle, $cheatsheetClose );
+
+    const $cheatsheetGroups = document.createElement('div');
+    $cheatsheetGroups.classList.add( 'threejs-brain-cheatsheet-groups' );
+
+    const $cheatsheetFooter = document.createElement('div');
+    $cheatsheetFooter.classList.add( 'threejs-brain-cheatsheet-footer' );
+    $cheatsheetFooter.innerText = 'Keys work while the pointer is over the viewer · Esc or click outside to close';
+
+    $cheatsheetContent.append( $cheatsheetHeader, $cheatsheetGroups, $cheatsheetFooter );
+    $cheatsheet.appendChild( $cheatsheetContent );
+
+    $cheatsheetLink.addEventListener( 'click', ( event ) => {
+      event.preventDefault();
+      const gui = this.controllerGUI;
+      if( !gui ) { return; }
+
+      // one group per panel folder, in the panel's folder order
+      const groups = new Map();
+      gui.folders.forEach( folder => { groups.set( folder._title, [] ); });
+      gui.keyboardShortcuts.forEach( shortcut => {
+        const group = shortcut.folderName || 'Default';
+        if( !groups.has( group ) ) { groups.set( group, [] ); }
+        groups.get( group ).push( shortcut );
+      });
+
+      $cheatsheetGroups.replaceChildren();
+      groups.forEach( ( shortcuts, group ) => {
+        if( shortcuts.length === 0 ) { return; }
+        const $group = document.createElement('section');
+        const $groupTitle = document.createElement('h4');
+        $groupTitle.innerText = group;
+        $group.appendChild( $groupTitle );
+        shortcuts.forEach( shortcut => {
+          const $row = document.createElement('div');
+          $row.classList.add( 'threejs-brain-cheatsheet-row' );
+          if( shortcut.title ) { $row.title = shortcut.title; }
+          // "z/Z" -> <kbd>z</kbd><kbd>Z</kbd>
+          const $keys = document.createElement('span');
+          shortcut.key.split('/').forEach( key => {
+            const $kbd = document.createElement('kbd');
+            $kbd.innerText = key;
+            $keys.appendChild( $kbd );
+          });
+          const $label = document.createElement('span');
+          $label.innerText = shortcut.name;
+          $row.append( $keys, $label );
+          $group.appendChild( $row );
+        });
+        $cheatsheetGroups.appendChild( $group );
+      });
+
+      $cheatsheet.classList.remove( 'hidden' );
+    });
+
+    // close on ×, a click outside the content, or Esc. Esc arrives through the
+    // viewer's own keyboard event (see `MouseKeyboard`); other keys still reach
+    // the viewer, so a shortcut can be tried while the list is open.
+    $cheatsheetClose.addEventListener( 'click', () => {
+      $cheatsheet.classList.add( 'hidden' );
+    });
+    $cheatsheet.addEventListener( 'click', ( event ) => {
+      if( event.target === $cheatsheet ) { $cheatsheet.classList.add( 'hidden' ); }
+    });
+    this.$wrapper.addEventListener( "viewerApp.keyboad.keydown", ( event ) => {
+      if( event.detail.code === "Escape" ) { $cheatsheet.classList.add( 'hidden' ); }
+    });
+
 
     // 1. Control panel
     this.$settingsPanel = document.createElement('div');
@@ -233,6 +328,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     // add 1 to $wrapper
     this.$wrapper.appendChild( this.$messageWrapper );
     this.$wrapper.appendChild( this.$settingsPanel );
+    this.$wrapper.appendChild( $cheatsheet );
 
     // --- B Canvas container ------------------------------------------------
     this.canvas = new ViewerCanvas( this, width, height, 250, false );
