@@ -263,6 +263,19 @@ function registerPresetElectrodes( ViewerControlCenter ){
       }
     });
 
+    this.bindKeyboard({
+      codes     : CONSTANTS.KEY_SNAP_NEAREST_CLICKABLE,
+      shiftKey  : true,
+      ctrlKey   : false,
+      altKey    : false,
+      metaKey   : false,
+      callback  : ( event ) => {
+        const intent = this.canvas.get_state( "backtickIntent", "snap-nearest-clickable" );
+        if( intent !== "snap-nearest-clickable" ) { return; }
+        this.canvas.rewindCrosshair();
+      }
+    });
+
   };
 
   ViewerControlCenter.prototype.addPreset_map_template = function(){

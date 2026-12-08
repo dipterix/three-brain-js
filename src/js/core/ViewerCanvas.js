@@ -341,6 +341,7 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.crossArrowHelper.visible = false;
     this.scene.add( this.crossArrowHelper );
     this._crosshairPosition = new Vector3();
+    this._previousCrosshairPosition = new Vector3();
 
     // For rulers
     this.rulerHelper = new RulerHelper( 0xff0000 );
@@ -1599,6 +1600,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
   setSliceCrosshair({x, y, z, immediate = true, centerCrosshair = false} = {}) {
 
+    const prevPosition = this._tmpVec3.copy( this._crosshairPosition );
+
     // set sagittal
     if( typeof x === "number" ) {
       if( x > 128 ) { x = 128; }
@@ -1619,6 +1622,11 @@ class ViewerCanvas extends ThrottledEventDispatcher {
       if( z < -128 ) { z = -128; }
       this._crosshairPosition.z = z;
     }
+
+    if ( prevPosition.distanceToSquared( this._crosshairPosition ) > 0.0001 ) {
+      this._previousCrosshairPosition.copy( prevPosition );
+    }
+
     this.crosshairGroup.position.copy( this._crosshairPosition );
     this.crosshairCompass.position.copy( this._crosshairPosition );
     this.crossArrowHelper.position.copy( this._crosshairPosition );
@@ -1646,6 +1654,17 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     });
     this.needsUpdate = true;
   }
+
+  rewindCrosshair({ centerCrosshair = true } = {}) {
+    const v = this._previousCrosshairPosition;
+    this.setSliceCrosshair({
+      x : v.x,
+      y : v.y,
+      z : v.z,
+      centerCrosshair : centerCrosshair,
+    });
+  }
+
   setCrosshairGap(size = 0) {
     const halfSize = size > 0 ? (size / 2.) : 0;
 
