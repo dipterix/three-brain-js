@@ -30,7 +30,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       .setValue( initialDisplay );
 
     const viewLayoutCtrl = this.gui.addController(
-      'View Layout', "3dview", {
+      "View Layout", "3dview", {
         args: VIEW_LAYOUTS, folderName: folderName
       })
       .onChange((v) => {
@@ -52,11 +52,11 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       metaKey   : false,
       tooltip   : {
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_VIEW_LAYOUT,
-        name    : 'View Layout',
+        name    : "View Layout",
         folderName : folderName,
       },
       callback  : () => {
-        const idx = ( VIEW_LAYOUTS.indexOf( viewLayoutCtrl.getValue() ) + 1 ) % VIEW_LAYOUTS.length;
+        let idx = VIEW_LAYOUTS.indexOf( viewLayoutCtrl.getValue() ) === 0 ? 1 : 0;
         viewLayoutCtrl.setValue( VIEW_LAYOUTS[ idx ] );
       }
     });

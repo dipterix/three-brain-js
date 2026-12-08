@@ -14,11 +14,11 @@
 
 const VIEW_LAYOUTS = [
   "3dview",
-  "sliceview-flat",
+  "sliceview-twobytwo",
   "sliceview-axial",
   "sliceview-coronal",
   "sliceview-sagittal",
-  "sliceview-twobytwo",
+  "sliceview-flat",
 ];
 
 // the order the small panels of a featured layout are stacked in
