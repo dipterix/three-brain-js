@@ -88,8 +88,10 @@ class SideCanvas {
       .dot( tmpVec3 ) * viewFlipSign;
     const boundingCenterY = tmpVec3.dot( this.camera.up );
 
-    let viewCenterX = 128;
-    let viewCenterY = 128;
+    // the crosshair, in mm from the full view's left and top edges (the full
+    // view is 256 mm across the panel's shorter side, see `_onResize`)
+    let viewCenterX = view.fullWidth / 2;
+    let viewCenterY = view.fullHeight / 2;
 
     // If we want to center the side-camera at origin
     // viewCenterY -= boundingCenterY;
@@ -107,16 +109,26 @@ class SideCanvas {
     view.offsetX = viewCenterX - view.width / 2.0;
     view.offsetY = viewCenterY - view.height / 2.0;
 
-    if( view.offsetX < viewCenterX - boundingCenterX - 128 ) {
-      view.offsetX = viewCenterX - boundingCenterX - 128;
-    } else if ( view.offsetX + view.width > viewCenterX - boundingCenterX + 128 ) {
-      view.offsetX = viewCenterX - boundingCenterX + 128 - view.width;
+    // The window stays inside the 256 mm field around the origin; one at
+    // least as wide (tall) as the field, as at zoom 1 or along the longer side
+    // of a panel that is not square, is centered on it instead
+    const fieldLeft = viewCenterX - boundingCenterX - 128,
+          fieldTop = viewCenterY - boundingCenterY - 128;
+
+    if( view.width >= 256 ) {
+      view.offsetX = fieldLeft + ( 256 - view.width ) / 2;
+    } else if( view.offsetX < fieldLeft ) {
+      view.offsetX = fieldLeft;
+    } else if ( view.offsetX + view.width > fieldLeft + 256 ) {
+      view.offsetX = fieldLeft + 256 - view.width;
     }
 
-    if( view.offsetY < viewCenterY - boundingCenterY - 128 ) {
-      view.offsetY = viewCenterY - boundingCenterY - 128;
-    } else if ( view.offsetY + view.height > viewCenterY - boundingCenterY + 128 ) {
-      view.offsetY = viewCenterY - boundingCenterY + 128 - view.height;
+    if( view.height >= 256 ) {
+      view.offsetY = fieldTop + ( 256 - view.height ) / 2;
+    } else if( view.offsetY < fieldTop ) {
+      view.offsetY = fieldTop;
+    } else if ( view.offsetY + view.height > fieldTop + 256 ) {
+      view.offsetY = fieldTop + 256 - view.height;
     }
 
     this.camera.setViewOffset(
@@ -185,25 +197,29 @@ class SideCanvas {
     }
   }
   setDimension({ width, height, offsetX, offsetY } = {}) {
-    // ignore height
-    let w = width ?? height;
+    // square unless both are given (a cell of the two-by-two view layout)
+    let w = width ?? height,
+        h = height ?? width;
     if( w === undefined && offsetX === undefined && offsetY === undefined) {
       return;
     }
     if( w === undefined ) {
-      w = Math.ceil( this.mainCanvas.side_width );
+      w = h = Math.ceil( this.mainCanvas.side_width );
     }
     if( w <= 10 ) {
       w = 10;
     }
+    if( h <= 10 ) {
+      h = 10;
+    }
     this.$el.style.width = `${w}px`;
-    this.$el.style.height = `${w}px`;
+    this.$el.style.height = `${h}px`;
     this.$canvas.style.width = '100%';
 		this.$canvas.style.height = '100%';
 
     // `reset()` passes NaN for the default column position; 0 is a real offset
     let _offsetX = Math.round( Number.isFinite( offsetX ) ? offsetX : 0 );
-    let _offsetY = Math.round( Number.isFinite( offsetY ) ? offsetY : (this.order * w) );
+    let _offsetY = Math.round( Number.isFinite( offsetY ) ? offsetY : (this.order * h) );
     if( _offsetX === 0 ) { _offsetX = '0'; } else { _offsetX = `${_offsetX}px`; }
     if( _offsetY === 0 ) { _offsetY = '0'; } else { _offsetY = `${_offsetY}px`; }
 
@@ -231,11 +247,11 @@ class SideCanvas {
       this._radiographic = radiographic;
 
       if( radiographic ) {
-        this.camera.left = 128;
-        this.camera.right = -128;
+        this.camera.left = this._halfWidth;
+        this.camera.right = -this._halfWidth;
       } else {
-        this.camera.left = -128;
-        this.camera.right = 128;
+        this.camera.left = -this._halfWidth;
+        this.camera.right = this._halfWidth;
       }
 
       this.camera.updateProjectionMatrix();
@@ -380,8 +396,8 @@ class SideCanvas {
     // main view clears to the viewer's background color instead.
     this.rendererInterface.setClearColor( this._backgroundColor ?? 0x000000, 0.0 );
     // no CSS size: this canvas fills its panel (`setDimension()` keeps it at
-    // 100%), while the drawing buffer stays at `_renderHeight`
-    this.rendererInterface.setSize( this._renderHeight, this._renderHeight, false );
+    // 100%), while the drawing buffer stays at `_renderWidth` x `_renderHeight`
+    this.rendererInterface.setSize( this._renderWidth, this._renderHeight, false );
   }
 
   render() {
@@ -601,8 +617,15 @@ class SideCanvas {
     this._container_id = mainCanvas.container_id;
     const _w = this.mainCanvas.client_width ?? 256;
     const _h = this.mainCanvas.client_height ?? 256;
+    // the drawing buffer's size before the pixel ratio; `_onResize` keeps it
+    // at the panel's shape
+    this._renderWidth = 256;
     this._renderHeight = 256;
     this._canvasHeight = this._renderHeight * this.mainCanvas.pixel_ratio[1];
+    // half the camera's full view in mm, 128 across the panel's shorter side;
+    // `_onResize` widens the longer side
+    this._halfWidth = 128;
+    this._halfHeight = 128;
 
     this.$el = document.createElement('div');
     this.$el.id = this._container_id + '__' + type;
@@ -906,13 +929,41 @@ class SideCanvas {
   }
 
   _onResize = ( entries ) => {
-    const entry = entries[ entries.length - 1 ];
-    const renderHeight = Math.max( 256, Math.round( entry.contentRect.width ) );
-    if( renderHeight === this._renderHeight ) { return; }
+    const { width, height } = entries[ entries.length - 1 ].contentRect;
+    // a hidden panel measures 0 x 0; it keeps what it had
+    if( !( width > 0 && height > 0 ) ) { return; }
+
+    // The camera keeps 1 mm per view unit and shows the 256 mm field across
+    // the panel's shorter side, so a panel that is not square sees further
+    // along its longer side instead of stretching the anatomy
+    const halfWidth = 128 * Math.max( 1, width / height ),
+          halfHeight = 128 * Math.max( 1, height / width );
+    if( halfWidth !== this._halfWidth || halfHeight !== this._halfHeight ) {
+      this._halfWidth = halfWidth;
+      this._halfHeight = halfHeight;
+      const flip = this._radiographic ? -1 : 1;
+      this.camera.left = -flip * halfWidth;
+      this.camera.right = flip * halfWidth;
+      this.camera.top = halfHeight;
+      this.camera.bottom = -halfHeight;
+      this.camera.view.fullWidth = 2 * halfWidth;
+      this.camera.view.fullHeight = 2 * halfHeight;
+      // the window again at the current zoom level; updates the projection
+      this.zoom();
+    }
+
+    // The drawing buffer has the panel's shape, so a large panel is not an
+    // upscaled small picture; its shorter side never drops below the 256 px
+    // it always had
+    const scale = Math.max( 1, 256 / Math.min( width, height ) ),
+          renderWidth = Math.round( width * scale ),
+          renderHeight = Math.round( height * scale );
+    if( renderWidth === this._renderWidth && renderHeight === this._renderHeight ) { return; }
+    this._renderWidth = renderWidth;
     this._renderHeight = renderHeight;
     // before the renderer is ready, `useRendererInterface()` picks the size up
     if( this.rendererInterface ) {
-      this.rendererInterface.setSize( renderHeight, renderHeight, false );
+      this.rendererInterface.setSize( renderWidth, renderHeight, false );
       this.mainCanvas.needsUpdate = true;
     }
   }

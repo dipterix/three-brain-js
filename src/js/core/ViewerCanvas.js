@@ -276,11 +276,15 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     // Add crosshair for side-canvas
     // generate crosshair
+    // Each line runs this far (mm) from the crosshair, so it crosses the whole
+    // side view: a panel wider than tall sees +-128 mm times its width over
+    // height around the volume's center at zoom 1
+    const crosshairHalfLength = 1024;
   	this.crosshairGroup = new Object3D();
   	const crosshairGeometryLR = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( -256, 0, 0 ), new Vector3( - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ),
-  	    new Vector3( CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ), new Vector3( 256, 0, 0 )
+  	    new Vector3( -crosshairHalfLength, 0, 0 ), new Vector3( - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ),
+  	    new Vector3( CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ), new Vector3( crosshairHalfLength, 0, 0 )
   	  ]);
   	const crosshairMaterialLR = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -294,8 +298,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     const crosshairGeometryPA = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( 0, -256, 0 ), new Vector3( 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ),
-  	    new Vector3( 0, CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ), new Vector3( 0, 256, 0 )
+  	    new Vector3( 0, -crosshairHalfLength, 0 ), new Vector3( 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ),
+  	    new Vector3( 0, CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ), new Vector3( 0, crosshairHalfLength, 0 )
   	  ]);
   	const crosshairMaterialPA = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -309,8 +313,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     const crosshairGeometryIS = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( 0, 0, -256 ), new Vector3( 0, 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"] ),
-  	    new Vector3( 0, 0, CONSTANTS.GEOMETRY["crosshair-gap-half"] ), new Vector3( 0, 0, 256 )
+  	    new Vector3( 0, 0, -crosshairHalfLength ), new Vector3( 0, 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"] ),
+  	    new Vector3( 0, 0, CONSTANTS.GEOMETRY["crosshair-gap-half"] ), new Vector3( 0, 0, crosshairHalfLength )
   	  ]);
   	const crosshairMaterialIS = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -1668,19 +1672,19 @@ class ViewerCanvas extends ThrottledEventDispatcher {
   setCrosshairGap(size = 0) {
     const halfSize = size > 0 ? (size / 2.) : 0;
 
-    // -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256, 0, 0
+    // -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024, 0, 0
     const chLRPosAttr = this.crosshairGroup.LR.geometry.getAttribute("position");
     chLRPosAttr.array[ 3 ] = -halfSize;
     chLRPosAttr.array[ 6 ] = halfSize;
     chLRPosAttr.needsUpdate = true;
 
-    // 0, -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256, 0
+    // 0, -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024, 0
     const chPAPosAttr = this.crosshairGroup.PA.geometry.getAttribute("position");
     chPAPosAttr.array[ 4 ] = -halfSize;
     chPAPosAttr.array[ 7 ] = halfSize;
     chPAPosAttr.needsUpdate = true;
 
-    // 0, 0, -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256
+    // 0, 0, -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024
     const chISPosAttr = this.crosshairGroup.IS.geometry.getAttribute("position");
     chISPosAttr.array[ 5 ] = -halfSize;
     chISPosAttr.array[ 8 ] = halfSize;
@@ -1924,7 +1928,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
         const cell = layout.slices[ type ];
         sideCanvas.locked = true;
         sideCanvas.setDimension({
-          width   : cell.size,
+          width   : cell.width,
+          height  : cell.height,
           offsetX : cell.left,
           offsetY : cell.top
         });
