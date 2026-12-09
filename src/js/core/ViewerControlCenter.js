@@ -179,19 +179,28 @@ class ViewerControlCenter extends EventDispatcher {
 
     // other keyboard events
 
-    // use `>` to go to next electrode
+    // `.`/`,` focus the next/previous contact; with ⇧ (`>`/`<`) they also move the
+    // crosshair onto it and center the slices there, as a right-click does
+    const focusContact = ( event, object, intersectPoint = null ) => {
+      if( event.shiftKey ) {
+        this.canvas.focusObjectAndCrosshair( object, { intersectPoint : intersectPoint, setCrosshair : true } );
+      } else {
+        this.canvas.focusObject( object, { helper : true, intersectPoint : intersectPoint } );
+      }
+    };
+
+    // `.` (or `⇧>`) goes to the next contact
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_ELECTRODES_NEXT,
-      shiftKey  : false,
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
       tooltip   : {
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_NEXT,
-        name       : 'Next contact',
+        name       : 'Next contact / and center crosshair',
         folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
       },
-      callback  : () => {
+      callback  : ( event ) => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
         this.canvas.needsUpdate = true;
 
@@ -208,13 +217,7 @@ class ViewerControlCenter extends EventDispatcher {
               // Not the last contact
               const intersectPoint = focusedObject.localToWorld( inst.contactCenter[ newFocusedContact ].clone() );
 
-              this.canvas.focusObject(
-                focusedObject,
-                {
-                  helper : true,
-                  intersectPoint : intersectPoint
-                }
-              );
+              focusContact( event, focusedObject, intersectPoint );
 
               return;
             }
@@ -252,36 +255,29 @@ class ViewerControlCenter extends EventDispatcher {
 
             const intersectPoint = previousObject.localToWorld( inst.contactCenter[ 0 ].clone() );
 
-            this.canvas.focusObject(
-              previousObject,
-              {
-                helper : true,
-                intersectPoint : intersectPoint
-              }
-            );
+            focusContact( event, previousObject, intersectPoint );
 
           } else {
 
-            this.canvas.focusObject( previousObject, { helper : true } );
+            focusContact( event, previousObject );
 
           }
         }
       }
     })
 
-    // use `<` to go to previous electrode
+    // `,` (or `⇧<`) goes to the previous contact
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_ELECTRODES_PREV,
-      shiftKey  : false,
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
       tooltip   : {
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_PREV,
-        name       : 'Previous contact',
+        name       : 'Previous contact / and center crosshair',
         folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
       },
-      callback  : () => {
+      callback  : ( event ) => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
         let previousObject;
         // place flag first as the function might ends early
@@ -300,13 +296,7 @@ class ViewerControlCenter extends EventDispatcher {
               // Not the last contact
               const intersectPoint = focusedObject.localToWorld( inst.contactCenter[ newFocusedContact ].clone() );
 
-              this.canvas.focusObject(
-                focusedObject,
-                {
-                  helper : true,
-                  intersectPoint : intersectPoint
-                }
-              );
+              focusContact( event, focusedObject, intersectPoint );
 
               return;
             }
@@ -332,17 +322,11 @@ class ViewerControlCenter extends EventDispatcher {
 
             const intersectPoint = previousObject.localToWorld( inst.contactCenter[ inst.contactCenter.length - 1 ].clone() );
 
-            this.canvas.focusObject(
-              previousObject,
-              {
-                helper : true,
-                intersectPoint : intersectPoint
-              }
-            );
+            focusContact( event, previousObject, intersectPoint );
 
           } else {
 
-            this.canvas.focusObject( previousObject, { helper : true } );
+            focusContact( event, previousObject );
 
           }
         }
