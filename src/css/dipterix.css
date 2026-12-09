@@ -551,10 +551,22 @@
   cursor: pointer;
 }
 
+/* Groups flow down the columns, like a printed index, so one long group does
+ * not leave the other columns half empty. A group of up to 12 rows stays
+ * whole; a longer one may go on at the top of the next column. */
 .threejs-brain-cheatsheet-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.2em 2em;
+  columns: 230px;
+  column-gap: 2em;
+}
+
+.threejs-brain-cheatsheet-groups > section {
+  break-inside: avoid;
+  margin-bottom: 1.2em;
+}
+
+/* the heading and 13 rows or more */
+.threejs-brain-cheatsheet-groups > section:has(> :nth-child(14)) {
+  break-inside: auto;
 }
 
 .threejs-brain-cheatsheet h4 {
@@ -562,6 +574,8 @@
   font-size: 1em;
   font-weight: 600;
   color: var(--tp-label-foreground-color);
+  /* never alone at the foot of a column */
+  break-after: avoid;
 }
 
 .threejs-brain-cheatsheet-row {
@@ -570,6 +584,7 @@
   gap: 0.6em;
   align-items: baseline;
   margin-bottom: 0.25em;
+  break-inside: avoid;
 }
 
 /* an item without keys */
@@ -614,6 +629,93 @@
 .threejs-brain-cheatsheet .threejs-brain-cheatsheet-link:focus-visible {
   color: var(--tp-label-foreground-color);
   text-decoration-style: solid;
+}
+
+/* The bookmark dialog (`PresetBookmark.js`): a cheatsheet whose rows are
+ * checkboxes, a name box, the bookmark link and a copy button, in the panel's
+ * theme colors */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  cursor: pointer;
+  /* rows in a subfolder sit under its name; `--depth` is how deep */
+  margin-left: calc(var(--depth, 0) * 1.4em);
+}
+
+/* a folder's box, in the group heading or a subfolder heading row */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-folder {
+  font-weight: 600;
+  color: var(--tp-label-foreground-color);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--tp-label-foreground-color);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-field {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 0.2em 0.5em;
+  border: none;
+  border-radius: 4px;
+  outline: none;
+  background: var(--tp-input-background-color);
+  color: var(--tp-input-foreground-color);
+  font: inherit;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name:hover {
+  background: var(--tp-input-background-color-hover);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name:focus {
+  background: var(--tp-input-background-color-focus);
+}
+
+/* the link to drag to the bookmarks bar, and the copy button */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link,
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy {
+  justify-self: start;
+  padding: 0.2em 0.8em;
+  border: none;
+  border-radius: 4px;
+  background: var(--tp-button-background-color);
+  color: var(--tp-button-foreground-color);
+  font: inherit;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link {
+  font-weight: 600;
+  text-decoration: none;
+  cursor: grab;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy {
+  cursor: pointer;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link:hover,
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy:hover {
+  background: var(--tp-button-background-color-hover);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-hint {
+  opacity: 0.8;
 }
 
 /* a control's label (or its button, when it has no label) flashed by

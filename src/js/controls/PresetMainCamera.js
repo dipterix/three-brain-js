@@ -40,20 +40,7 @@ function registerPresetMainCamera( ViewerControlCenter ){
                   }
                   const cameraData = data.cameraState;
                   if( cameraData && typeof cameraData === "object" ) {
-                    if( cameraData.target ) {
-                      this.canvas.mainCamera.lookAt( cameraData.target );
-                    }
-                    if( cameraData.up ) {
-                      this.canvas.mainCamera.up.copy( cameraData.up );
-                    }
-                    if( typeof cameraData.zoom === "number" ) {
-                      this.canvas.mainCamera.zoom = cameraData.zoom;
-                    }
-                    if( cameraData.position ) {
-                      cameraData.position.updateProjection = false;
-                      this.canvas.mainCamera.setPosition( cameraData.position );
-                    }
-                    this.canvas.mainCamera.updateProjectionMatrix();
+                    this.canvas.mainCamera.setState( cameraData );
                   }
                   ctrlApplyState.setValue("");
                 } else if ( data.isThreeBrainTransition ) {

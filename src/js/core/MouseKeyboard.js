@@ -212,6 +212,11 @@ class MouseKeyboard extends ThrottledEventDispatcher {
         return;
       }
     }
+    // Typing into a text box over the viewer (the bookmark name, in a dialog
+    // outside the panel) is not a shortcut
+    if( event.target?.matches?.( 'input[type="text"], textarea' ) ) {
+      return;
+    }
     // event.preventDefault();
     this.dispatch({
       type      : "viewerApp.keyboad.keydown",

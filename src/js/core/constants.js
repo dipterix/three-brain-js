@@ -206,9 +206,10 @@ CONSTANTS.ELECTRODE_COLOR = 3;
 CONSTANTS.FOLDERS = {
   'background-color'      : 'Default',
   'sync-viewers'          : 'Default',
-  'video-recorder'        : 'Default',
+  'video-recorder'        : 'Export Settings',
   'reset-main-camera'     : 'Default',
-  'copy-viewer-state'     : 'Default',
+  'copy-viewer-state'     : 'Export Settings',
+  'bookmark'              : 'Export Settings',
   'main-camera-position'  : 'Default',
   'toggle-helpper'        : 'Default',
   'focus-object'          : 'Default',

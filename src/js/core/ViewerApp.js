@@ -1124,6 +1124,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.$controllerContainer.appendChild( this.controllerGUI.domElement );
 
 
+    this.controllerGUI.addFolder( "Export Settings" );
     this.controllerGUI.addFolder( "Volume Settings" );
     this.controllerGUI.addFolder( "Surface Settings" );
     this.controllerGUI.addFolder( "Tractography Settings" );
@@ -1146,6 +1147,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.controlCenter.addPreset_recorder();
     this.controlCenter.addPreset_resetCamera();
     this.controlCenter.addPreset_copyViewerState();
+    this.controlCenter.addPreset_bookmark();
     this.controlCenter.addPreset_focusObject();
     this.controlCenter.addPreset_remoteControl();
     // this.controlCenter.addPreset_recorder();

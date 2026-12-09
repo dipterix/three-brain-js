@@ -180,7 +180,7 @@ function registerPresetRecorder( ViewerControlCenter ){
           maxTextureSize: getMaxTextureSize( this.canvas.main_renderer ),
         }
       );
-    });
+    }, {folder_name: folder_name });
 
   };
 

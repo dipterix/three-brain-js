@@ -170,6 +170,26 @@ class HauntedOrthographicCamera extends OrthographicCamera {
       'zoom' : this.zoom
     });
   }
+
+  /**
+   * Restores what `getState()` returned, also after a trip through JSON, which
+   * turns its vectors into plain `{ x, y, z }` objects. The camera is aimed
+   * last, once it has moved, so the view holds without a trackball update.
+   */
+  setState({ target, up, position, zoom } = {}) {
+    if( up ) {
+      this.up.copy( up );
+    }
+    if( typeof zoom === "number" ) {
+      this.zoom = zoom;
+    }
+    if( position ) {
+      this.setPosition({ x : position.x, y : position.y, z : position.z, updateProjection : false });
+    }
+    // `lookAt` reads a plain object as three numbers
+    this.lookAt( target ? this._stateTarget.copy( target ) : this.target );
+    this.updateProjectionMatrix();
+  }
 }
 
 export { HauntedOrthographicCamera };

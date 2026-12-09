@@ -3,16 +3,21 @@
  * and content made of groups of items.
  *
  * Content is `[{ title, items: [{ keys, label, hint, onClick }] }]`:
+ *   - `title`   the group heading: text, or a DOM node (a checkbox)
  *   - `keys`    (optional) key texts, each shown as a `<kbd>`; without them the
  *               label takes the whole row
  *   - `label`   the item text
  *   - `hint`    (optional) the row's hover text
  *   - `onClick` (optional) `( item, cheatsheet, event ) => {}`; makes the label
  *               clickable. The modal stays open unless the callback hides it.
+ *   - `element` (optional) a DOM node to show as the whole row, in place of
+ *               keys and label (a checkbox, a link)
  *
- * Closes on ×, a click outside the content, or Esc. Esc arrives through the
- * viewer's own keyboard event on `$parent` (see `MouseKeyboard`), so other keys
- * still reach the viewer while the modal is open.
+ * Closes with its close button. With `easyClose` (the default) it also closes
+ * on a click outside the content or Esc; without it, only the close button
+ * closes it, as in a form whose ticks a stray click must not lose. Esc arrives
+ * through the viewer's own keyboard event on `$parent` (see `MouseKeyboard`),
+ * so other keys still reach the viewer while the modal is open.
  *
  * @example
  * const cheatsheet = new Cheatsheet({ $parent, title : "Keyboard shortcuts" });
@@ -23,8 +28,9 @@
  */
 class Cheatsheet {
 
-  constructor({ $parent, title = "", description = "", content = [] } = {}) {
+  constructor({ $parent, title = "", description = "", content = [], easyClose = true } = {}) {
     this.$parent = $parent;
+    this.easyClose = easyClose;
 
     this.$el = document.createElement('div');
     this.$el.classList.add( 'threejs-brain-cheatsheet', 'hidden' );
@@ -52,7 +58,7 @@ class Cheatsheet {
 
     $close.addEventListener( 'click', () => { this.hide(); });
     this.$el.addEventListener( 'click', ( event ) => {
-      if( event.target === this.$el ) { this.hide(); }
+      if( this.easyClose && event.target === this.$el ) { this.hide(); }
     });
     this.$parent.addEventListener( "viewerApp.keyboad.keydown", this._onKeyDown );
 
@@ -64,7 +70,7 @@ class Cheatsheet {
   }
 
   _onKeyDown = ( event ) => {
-    if( event.detail.code === "Escape" ) { this.hide(); }
+    if( this.easyClose && event.detail.code === "Escape" ) { this.hide(); }
   }
 
   get title() { return this._title; }
@@ -87,13 +93,23 @@ class Cheatsheet {
     content.forEach( group => {
       const $group = document.createElement('section');
       const $groupTitle = document.createElement('h4');
-      $groupTitle.innerText = group.title;
+      if( group.title instanceof Node ) {
+        $groupTitle.appendChild( group.title );
+      } else {
+        $groupTitle.innerText = group.title;
+      }
       $group.appendChild( $groupTitle );
 
       group.items.forEach( item => {
         const $row = document.createElement('div');
         $row.classList.add( 'threejs-brain-cheatsheet-row' );
         if( item.hint ) { $row.title = item.hint; }
+
+        if( item.element ) {
+          $row.appendChild( item.element );
+          $group.appendChild( $row );
+          return;
+        }
 
         if( Array.isArray( item.keys ) && item.keys.length ) {
           const $keys = document.createElement('span');

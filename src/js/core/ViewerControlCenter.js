@@ -74,6 +74,9 @@ import { registerPresetHiddenFeatures } from '../controls/PresetHiddenFeatures.j
 // Focus mode (hold F)
 import { registerPresetFocusObject } from '../controls/PresetFocusObject.js';
 
+// Bookmark the settings someone changed
+import { registerPresetBookmark } from '../controls/PresetBookmark.js';
+
 // const mouseMoveEvent = { type : "viewerApp.mouse.mousemove" };
 const mouseSingleClickEvent = { type : "viewerApp.mouse.singleClick" };
 const mouseDoubleClickEvent = { type : "viewerApp.mouse.doubleClick" };
@@ -467,6 +470,12 @@ class ViewerControlCenter extends EventDispatcher {
     // this.canvas.$el.removeEventListener( "viewerApp.subject.changed", this.updateSelectorOptions );
     if ( this._animOnTimeChange ) {
       this.animParameters.removeEventListener( "animation.time.onChange", this._animOnTimeChange );
+    }
+    if( this._onBookmarkBaseline ) {
+      this.app.$wrapper.removeEventListener( "viewerApp.updateData.end", this._onBookmarkBaseline );
+    }
+    if( this.bookmarkDialog ) {
+      this.bookmarkDialog.dispose();
     }
     this.shortcutCheatsheet.dispose();
   }
@@ -1299,5 +1308,6 @@ ViewerControlCenter = registerPresetQRCode( ViewerControlCenter );
 ViewerControlCenter = registerPresetRemoteControl( ViewerControlCenter );
 ViewerControlCenter = registerPresetHiddenFeatures( ViewerControlCenter );
 ViewerControlCenter = registerPresetFocusObject( ViewerControlCenter );
+ViewerControlCenter = registerPresetBookmark( ViewerControlCenter );
 
 export { ViewerControlCenter };
