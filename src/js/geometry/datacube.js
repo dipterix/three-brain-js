@@ -376,6 +376,15 @@ class DataCube extends AbstractThreeBrainObject {
     }
     */
 
+    // In the side views the slice is the backdrop: drawn before everything
+    // else and writing no depth (below), it never covers what lies in the
+    // frustum. Electrode contacts (render order -500 and -501) would otherwise
+    // be drawn first, and the slice would cover the part of each contact
+    // behind it.
+    const sliceRenderOrder = target === CONSTANTS.RENDER_CANVAS.main ?
+      -1 : -CONSTANTS.MAX_RENDER_ORDER;
+    this.object.forEach(( slice ) => { slice.renderOrder = sliceRenderOrder; });
+
     const displayOverlay = this._canvas.get_state("voxelDisplay", "hidden");
     let useOverlay = false;
     if( target === CONSTANTS.RENDER_CANVAS.main ) {

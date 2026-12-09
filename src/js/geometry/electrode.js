@@ -1877,6 +1877,16 @@ class Electrode extends AbstractThreeBrainObject {
 
     const isMainRenderer = target === CONSTANTS.RENDER_CANVAS.main;
 
+    // Side views draw whatever the frustum cuts, on either side of the slice:
+    // single-sided, a contact would show only while its half facing the
+    // camera reached the frustum, so the neurological and the radiographic
+    // (turned camera) views would show different contacts
+    const side = isMainRenderer ? FrontSide : DoubleSide;
+    this.object.material.side = side;
+    if( this.instancedObjects ) {
+      this.instancedObjects.material.side = side;
+    }
+
     if(!isMainRenderer) { return; }
 
     // check if prototype exists (if yes, hide this electrode sphere)

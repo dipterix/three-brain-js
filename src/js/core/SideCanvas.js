@@ -6,7 +6,6 @@ import { makeDraggable } from '../utility/draggable.js';
 import { makeResizable } from '../utility/resizable.js';
 
 const tmpVec3 = new Vector3();
-const tmpVec3Alt = new Vector3();
 const tmpQuaternion = new Quaternion();
 const tmpMat4 = new Matrix4();
 
@@ -61,8 +60,15 @@ class SideCanvas {
       }
     }
     distance = this._renderThreshold;
-    this.camera.near = 500 - distance.near;
-    this.camera.far = 500 + distance.far;
+    // A radiographic camera looks from the other side (see `set radiographic`):
+    // near and far swap, so the slab stays where it is in the world
+    if( this._radiographic ) {
+      this.camera.near = 500 - distance.far;
+      this.camera.far = 500 + distance.near;
+    } else {
+      this.camera.near = 500 - distance.near;
+      this.camera.far = 500 + distance.far;
+    }
     this.camera.updateProjectionMatrix();
     this.mainCanvas.needsUpdate = true;
   }
@@ -78,15 +84,13 @@ class SideCanvas {
 
     // { enabled: true, fullWidth: 256, fullHeight: 256, offsetX: 0, offsetY: 0, width: 256, height: 256 }
     const view = this.camera.view;
-    const viewFlipSign = this.camera.right - this.camera.left < 0 ? -1 : 1;
-    // calculate origin in model
-    this.mainCanvas.crosshairGroup.worldToLocal( tmpVec3.set(0, 0, 0) );
+    // the world origin along this camera's screen axes (turned in radiographic
+    // view): mm right of (x) and above (y) the crosshair
+    this.mainCanvas.crosshairGroup.worldToLocal( tmpVec3.set(0, 0, 0) )
+      .applyQuaternion( tmpQuaternion.copy( this.camera.quaternion ).invert() );
 
-    const boundingCenterX = tmpVec3Alt.copy( this.camera.position )
-      .cross( this.camera.up )
-      .normalize()
-      .dot( tmpVec3 ) * viewFlipSign;
-    const boundingCenterY = tmpVec3.dot( this.camera.up );
+    const boundingCenterX = -tmpVec3.x;
+    const boundingCenterY = tmpVec3.y;
 
     // the crosshair, in mm from the full view's left and top edges (the full
     // view is 256 mm across the panel's shorter side, see `_onResize`)
@@ -246,15 +250,25 @@ class SideCanvas {
     if( radiographic !== this._radiographic) {
       this._radiographic = radiographic;
 
+      // Radiographic view shows the same slice from its other side (axial from
+      // the feet, coronal from the front, sagittal from the right), so the
+      // patient's left is on the panel's right. The camera turns half a circle
+      // about its up axis: a mirrored projection would reverse the winding of
+      // every face, so single-sided objects would show their far side and
+      // labels would be culled. `pan()` and `zoom()` read the screen axes
+      // from the camera.
+      this.camera.position.copy( this.origCameraPosition );
+      this.camera.quaternion.copy( this.origCameraQuaternion );
       if( radiographic ) {
-        this.camera.left = this._halfWidth;
-        this.camera.right = -this._halfWidth;
-      } else {
-        this.camera.left = -this._halfWidth;
-        this.camera.right = this._halfWidth;
+        tmpQuaternion.setFromAxisAngle( this.origCameraUp, Math.PI );
+        this.camera.position.applyQuaternion( tmpQuaternion );
+        this.camera.quaternion.premultiply( tmpQuaternion );
       }
+      // this view's light shines from its camera's side
+      this.directionalLight.position.copy( this.camera.position );
 
-      this.camera.updateProjectionMatrix();
+      // swaps near and far; updates the projection
+      this._updateRenderThreshold();
 
       this.headerTextNeedsUpdate = true;
     }
@@ -487,7 +501,6 @@ class SideCanvas {
 
     // { enabled: true, fullWidth: 256, fullHeight: 256, offsetX: 0, offsetY: 0, width: 256, height: 256 }
     const view = this.camera.view;
-    const viewFlipSign = this.camera.right - this.camera.left < 0 ? -1 : 1;
 
     // data is xy coord relative to $canvas
     let depthX, depthY;
@@ -506,66 +519,39 @@ class SideCanvas {
     // Use the underlying position, because this might happen very fast (before rendering)
     // tmpVec3.copy( this.mainCanvas._crosshairPosition )
     //  .applyQuaternion( tmpQuaternion.copy( this.mainCanvas.crosshairGroup.quaternion ).invert() );
-    tmpVec3.set(0, 0, 0);
+
+    switch ( this.type ) {
+      case 'coronal':
+        centerCanvas = ["sagittal", "axial"];
+        break;
+      case 'axial':
+        centerCanvas = ["sagittal", "coronal"];
+        break;
+      case 'sagittal':
+        centerCanvas = ["coronal", "axial"];
+        break;
+      default:
+        throw 'SideCanvas: type must be coronal, sagittal, or axial';
+    }
 
     const halfMarginWidth = (view.fullWidth - view.width) / 2.0;
     const halfMarginHeight = (view.fullHeight - view.height) / 2.0;
     const centerOffsetHoriz = view.offsetX - halfMarginWidth;
     const centerOffsetVerti = view.offsetY - halfMarginHeight;
 
-    switch ( this.type ) {
-      case 'coronal':
-        tmpVec3.x += centerOffsetHoriz + depthX;
-        tmpVec3.z += -centerOffsetVerti + depthY;
+    // the new crosshair in mm right of (x) and above (y) the current one on
+    // screen, then along this camera's screen axes (turned in radiographic view)
+    tmpVec3.set( centerOffsetHoriz + depthX, depthY - centerOffsetVerti, 0 )
+      .applyQuaternion( this.camera.quaternion );
 
-        tmpVec3.x *= viewFlipSign;
-
-        this.camera.setViewOffset(
-          view.fullWidth,
-          view.fullHeight,
-          halfMarginWidth - depthX,
-          halfMarginHeight + depthY,
-          view.width,
-          view.height
-        );
-        centerCanvas = ["sagittal", "axial"];
-        break;
-      case 'axial':
-        tmpVec3.x += centerOffsetHoriz + depthX;
-        tmpVec3.y += -centerOffsetVerti + depthY;
-
-        tmpVec3.x *= viewFlipSign;
-
-        this.camera.setViewOffset(
-          view.fullWidth,
-          view.fullHeight,
-          halfMarginWidth - depthX,
-          halfMarginHeight + depthY,
-          view.width,
-          view.height
-        );
-
-        centerCanvas = ["sagittal", "coronal"];
-        break;
-      case 'sagittal':
-        tmpVec3.y += -centerOffsetHoriz - depthX;
-        tmpVec3.z += -centerOffsetVerti + depthY;
-
-        tmpVec3.y *= viewFlipSign;
-
-        this.camera.setViewOffset(
-          view.fullWidth,
-          view.fullHeight,
-          halfMarginWidth - depthX,
-          halfMarginHeight + depthY,
-          view.width,
-          view.height
-        );
-        centerCanvas = ["coronal", "axial"];
-        break;
-      default:
-        throw 'SideCanvas: type must be coronal, sagittal, or axial';
-    }
+    this.camera.setViewOffset(
+      view.fullWidth,
+      view.fullHeight,
+      halfMarginWidth - depthX,
+      halfMarginHeight + depthY,
+      view.width,
+      view.height
+    );
 
     // console.log(`x: ${depthX}, y: ${depthY} of [${canvasSize[0]}, ${canvasSize[1]}]`);
     // console.log(`x: ${sagittalDepth}, y: ${coronalDepth}, z: ${axialDepth}`);
@@ -941,9 +927,8 @@ class SideCanvas {
     if( halfWidth !== this._halfWidth || halfHeight !== this._halfHeight ) {
       this._halfWidth = halfWidth;
       this._halfHeight = halfHeight;
-      const flip = this._radiographic ? -1 : 1;
-      this.camera.left = -flip * halfWidth;
-      this.camera.right = flip * halfWidth;
+      this.camera.left = -halfWidth;
+      this.camera.right = halfWidth;
       this.camera.top = halfHeight;
       this.camera.bottom = -halfHeight;
       this.camera.view.fullWidth = 2 * halfWidth;
