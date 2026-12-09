@@ -510,6 +510,38 @@ class EnhancedGUIController {
     return this;
   }
 
+  /**
+   * Opens the folders down to this row (the panel itself included), scrolls
+   * the row into view and flashes its label, so the user can find it.
+   */
+  highlight() {
+    let wasClosed = false;
+    for( let folder = this._folder; folder; folder = folder.parent ) {
+      if( folder._closed ) {
+        wasClosed = true;
+        folder.open();
+      }
+    }
+    // Tweakpane folds in 0.2s; until then the row is clipped and the panel
+    // cannot scroll to it
+    setTimeout( () => {
+      const $row = this.domElement;
+      $row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      // a full-width button has an empty, hidden label (`.tp-lblv-nol`) and
+      // shows its name on the button, which then flashes instead
+      const $el = [ ...$row.querySelectorAll( '.tp-lblv_l, .tp-btnv_b' ) ]
+        .find( $e => $e.offsetWidth > 0 ) ?? $row;
+      // restart the flash if it is still running
+      $el.classList.remove( 'threejs-control-highlight' );
+      void $el.offsetWidth;
+      $el.classList.add( 'threejs-control-highlight' );
+      $el.addEventListener( 'animationend', () => {
+        $el.classList.remove( 'threejs-control-highlight' );
+      }, { once: true } );
+    }, wasClosed ? 250 : 0 );
+    return this;
+  }
+
   destroy() {
     this._folder._forgetController( this );
     // the plot holds a ResizeObserver on its own element

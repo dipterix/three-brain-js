@@ -113,7 +113,10 @@
   width: 100%;
 }
 
-.threejs-control .tp-rotv {
+/* the cheatsheet modal (`Cheatsheet.js`) sits outside the panel and takes the
+ * same theme */
+.threejs-control .tp-rotv,
+.threejs-brain-cheatsheet {
   /* --tp-base-font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", monospace; */
   --tp-base-font-family: monospace, 'Lucida Grande', sans-serif;
   --tp-base-border-radius: 12px;
@@ -153,7 +156,8 @@
   width: 100%;
 }
 
-.threejs-brain-canvas.dark-viewer .threejs-control .tp-rotv {
+.threejs-brain-canvas.dark-viewer .threejs-control .tp-rotv,
+.threejs-brain-canvas.dark-viewer .threejs-brain-cheatsheet {
   --tp-base-background-color: #32405e;
   --tp-container-background-color: #713154;
   --tp-container-background-color-hover: #7d3a5f;
@@ -503,7 +507,7 @@
 }
 
 /* Keyboard shortcut cheatsheet: see-through, over the whole viewer (the
- * control panel is z-index 10). Dark backdrop, so it reads on any background;
+ * control panel is z-index 10), in the panel's theme colors (see `.tp-rotv`);
  * the blur keeps the panel's text behind from colliding with the list. */
 .threejs-brain-cheatsheet {
   position: absolute;
@@ -514,10 +518,10 @@
   justify-content: center;
   padding: 2em;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.65);
+  background: color-mix(in srgb, var(--tp-base-background-color) 85%, transparent);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  color: #fff;
+  color: var(--tp-container-foreground-color);
   font-size: 0.85rem;
   line-height: 1.4;
 }
@@ -541,7 +545,7 @@
 .threejs-brain-cheatsheet-header button {
   border: none;
   background: none;
-  color: #fff;
+  color: inherit;
   font-size: 1.4em;
   line-height: 1;
   cursor: pointer;
@@ -557,7 +561,7 @@
   margin: 0 0 0.4em 0;
   font-size: 1em;
   font-weight: 600;
-  color: #ebe193;
+  color: var(--tp-label-foreground-color);
 }
 
 .threejs-brain-cheatsheet-row {
@@ -568,21 +572,64 @@
   margin-bottom: 0.25em;
 }
 
+/* an item without keys */
+.threejs-brain-cheatsheet-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* colored like the key badges in the panel (`[viewer-tooltip]:before`) */
 .threejs-brain-cheatsheet kbd {
   display: inline-block;
   min-width: 1.4em;
   margin-right: 0.25em;
   padding: 0 0.3em;
-  border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 0.25em;
-  background: rgba(255, 255, 255, 0.12);
+  background-color: var(--tp-label-foreground-color);
+  color: var(--tp-base-background-color);
   font-family: monospace;
   text-align: center;
 }
 
-.threejs-brain-cheatsheet-footer {
-  margin-top: 1.2em;
-  opacity: 0.7;
+.threejs-brain-cheatsheet-description {
+  margin: -0.4em 0 1.2em 0;
+  opacity: 0.8;
+}
+
+/* an item with an `onClick` callback */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* the label color is the text color in the light theme, so the underline
+ * also turns solid */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link:hover,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link:focus-visible {
+  color: var(--tp-label-foreground-color);
+  text-decoration-style: solid;
+}
+
+/* a control's label (or its button, when it has no label) flashed by
+ * `EnhancedGUIController.highlight()`, in the panel's theme colors. No start
+ * or end keyframe: the flash starts from and returns to the element's own
+ * colors, so a button keeps its background. */
+.threejs-control .threejs-control-highlight {
+  border-radius: 4px;
+  animation: threejs-control-highlight 0.6s ease-in-out 3;
+}
+
+@keyframes threejs-control-highlight {
+  50% {
+    background-color: var(--tp-container-background-color-active);
+    box-shadow: inset 0 0 0 2px var(--tp-label-foreground-color);
+  }
 }
 
 

@@ -10,6 +10,7 @@ import { testColorString } from '../utility/color.js';
 import { normalizeImageName } from '../utility/normalizeImageName.js';
 import { setShaderProperty } from '../utils.js';
 import { CONTROLLER_VALUE_CHANGED } from './EnhancedGUIController.js';
+import { Cheatsheet } from './Cheatsheet.js';
 
 // 1. Background colors
 import { registerPresetBackground } from '../controls/PresetBackground.js';
@@ -110,6 +111,14 @@ class ViewerControlCenter extends EventDispatcher {
     this.electrode_regexp = RegExp('^electrodes-(.+)$');
 
     this.cache = {};
+
+    // lists `this.gui.keyboardShortcuts`; see `showShortcutCheatsheet`
+    this.shortcutCheatsheet = new Cheatsheet({
+      $parent     : this.canvas.$el,
+      title       : 'Keyboard shortcuts',
+      description : 'Keys work while the pointer is over the viewer. ' +
+        'Click a name to find it in the control panel. Esc or click outside to close.',
+    });
 
     // colormap for surfaces and volumes
     continuousLookUpTables.default = {...this.canvas.global_data('__global_data__.SurfaceColorLUT')};
@@ -475,6 +484,7 @@ class ViewerControlCenter extends EventDispatcher {
     if ( this._animOnTimeChange ) {
       this.animParameters.removeEventListener( "animation.time.onChange", this._animOnTimeChange );
     }
+    this.shortcutCheatsheet.dispose();
   }
 
   _onSetSliceCrosshair = ( event ) => {
@@ -747,6 +757,40 @@ class ViewerControlCenter extends EventDispatcher {
         });
       }
     }
+  }
+
+  /**
+   * Opens the keyboard shortcut cheatsheet. The list is built here, not in the
+   * constructor, because the presets bind their keys after it.
+   */
+  showShortcutCheatsheet() {
+    // one group per panel folder, in the panel's folder order
+    const groups = new Map();
+    this.gui.folders.forEach( folder => { groups.set( folder._title, [] ); });
+    this.gui.keyboardShortcuts.forEach( shortcut => {
+      const group = shortcut.folderName || 'Default';
+      if( !groups.has( group ) ) { groups.set( group, [] ); }
+
+      // clicking the name finds the row, if there is a visible one to find
+      const controller = this.gui.getController( shortcut.name, shortcut.folderName );
+      const hasRow = !controller.isfake && !controller._hidden;
+      groups.get( group ).push({
+        keys    : shortcut.key.split('/'),   // "z/Z" -> [ "z", "Z" ]
+        label   : shortcut.name,
+        hint    : shortcut.title,
+        onClick : hasRow ? () => {
+          this.shortcutCheatsheet.hide();
+          controller.highlight();
+        } : undefined,
+      });
+    });
+
+    const content = [];
+    groups.forEach( ( items, title ) => {
+      if( items.length ) { content.push({ title, items }); }
+    });
+    this.shortcutCheatsheet.content = content;
+    this.shortcutCheatsheet.show();
   }
 
   enablePlayback ( enable = true ) {
