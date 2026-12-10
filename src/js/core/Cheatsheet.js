@@ -2,11 +2,13 @@
  * A dismissable, see-through modal over the viewer: a title, a description,
  * and content made of groups of items.
  *
- * Content is `[{ title, items: [{ keys, label, hint, onClick }] }]`:
+ * Content is `[{ title, items: [{ keys, label, description, hint, onClick }] }]`:
  *   - `title`   the group heading: text, or a DOM node (a checkbox)
  *   - `keys`    (optional) key texts, each shown as a `<kbd>`; without them the
  *               label takes the whole row
  *   - `label`   the item text
+ *   - `description` (optional) text shown under the label, keeping its line
+ *               breaks and indents
  *   - `hint`    (optional) the row's hover text
  *   - `onClick` (optional) `( item, cheatsheet, event ) => {}`; makes the label
  *               clickable. The modal stays open unless the callback hides it.
@@ -134,7 +136,18 @@ class Cheatsheet {
           $label = document.createElement('span');
         }
         $label.innerText = item.label;
-        $row.appendChild( $label );
+
+        // the label and its description share one cell, so a row keeps its two
+        // columns, and a row without keys still spans the whole row
+        const $text = document.createElement('div');
+        $text.appendChild( $label );
+        if( item.description ) {
+          const $description = document.createElement('div');
+          $description.classList.add( 'threejs-brain-cheatsheet-item-description' );
+          $description.textContent = item.description;
+          $text.appendChild( $description );
+        }
+        $row.appendChild( $text );
 
         $group.appendChild( $row );
       });

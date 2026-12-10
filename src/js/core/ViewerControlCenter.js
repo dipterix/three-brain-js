@@ -202,6 +202,7 @@ class ViewerControlCenter extends EventDispatcher {
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_NEXT,
         name       : 'Next contact / and center crosshair',
         folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
+        description : "Select the next contact; > also moves the crosshair to it.",
       },
       callback  : ( event ) => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
@@ -279,6 +280,7 @@ class ViewerControlCenter extends EventDispatcher {
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_PREV,
         name       : 'Previous contact / and center crosshair',
         folderName : CONSTANTS.FOLDERS[ 'electrode-style' ],
+        description : "Select the previous contact; < also moves the crosshair to it.",
       },
       callback  : ( event ) => {
         const focusedObject = this.canvas.object_chosen || this.canvas._last_object_chosen;
@@ -348,6 +350,7 @@ class ViewerControlCenter extends EventDispatcher {
         key        : CONSTANTS.TOOLTIPS.KEY_ZOOM,
         name       : 'Zoom out / in',
         folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
+        description : "Zoom the 3D view out (z) or in (Z).",
       },
       callback  : ( event ) => {
         const camera = this.canvas.mainCamera;
@@ -380,9 +383,13 @@ class ViewerControlCenter extends EventDispatcher {
       metaIsCtrl: false,
       tooltip   : {
         key        : CONSTANTS.TOOLTIPS.KEY_USE_RULER,
-        name       : 'Ruler (hold R and click)',
+        name       : 'Ruler (hold r and click)',
         folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
-        title      : 'Shift+R resets the ruler; press R twice quickly to undo the last point',
+        description : [
+          "Hold r and click to measure distances and angles in the 3D view.",
+          "  - r twice quickly: remove the last point",
+          "  - R: clear the ruler",
+        ].join("\n"),
       },
       callback  : [
         ( event ) => {
@@ -736,17 +743,20 @@ class ViewerControlCenter extends EventDispatcher {
     }
     // `tooltip` puts the key badge `tooltip.key` on the panel row `tooltip.name`
     // and lists the shortcut in the cheatsheet, grouped by `tooltip.folderName`.
-    // A name with no row only lists it (the fake controller's `tooltip` does
-    // nothing). `tooltip: null` keeps a shortcut hidden.
+    // `tooltip.description` says what the key does and what each value it
+    // cycles through means: the cheatsheet shows it under the name, and the row
+    // uses it as its hover hint. A name with no row only lists it (the fake
+    // controller's `tooltip` does nothing). `tooltip: null` keeps a shortcut
+    // hidden.
     if( tooltip && typeof tooltip === "object" ) {
       const controller = this.gui.getController( tooltip.name, tooltip.folderName );
-      controller.tooltip( tooltip.title, tooltip.key );
+      controller.tooltip( tooltip.description, tooltip.key );
       if( typeof tooltip.key === "string" ) {
         this.gui.keyboardShortcuts.push({
-          key        : tooltip.key,
-          name       : tooltip.name,
-          folderName : tooltip.folderName,
-          title      : tooltip.title,
+          key         : tooltip.key,
+          name        : tooltip.name,
+          folderName  : tooltip.folderName,
+          description : tooltip.description,
         });
       }
     }
@@ -768,10 +778,18 @@ class ViewerControlCenter extends EventDispatcher {
       const controller = this.gui.getController( shortcut.name, shortcut.folderName );
       const hasRow = !controller.isfake && !controller._hidden;
       groups.get( group ).push({
-        keys    : shortcut.key.split('/'),   // "z/Z" -> [ "z", "Z" ]
-        label   : shortcut.name,
-        hint    : shortcut.title,
-        onClick : hasRow ? () => {
+        // "z/Z" -> [ "z", "Z" ]. The panel badges mark Shift with an arrow; the
+        // sheet shows the character a shifted key types instead, as on a US
+        // keyboard: "R" for Shift+r, "~" for Shift+`
+        keys        : shortcut.key.split('/').map( key => {
+          if( !key.startsWith( "\u21e7" ) ) { return key; }
+          const base = key.slice( 1 );
+          const at = "`1234567890-=[];,.".indexOf( base );
+          return at < 0 ? base.toUpperCase() : "~!@#$%^&*()_+{}:<>"[ at ];
+        }),
+        label       : shortcut.name,
+        description : shortcut.description,
+        onClick     : hasRow ? () => {
           this.shortcutCheatsheet.hide();
           controller.highlight();
         } : undefined,

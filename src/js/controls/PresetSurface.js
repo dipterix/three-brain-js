@@ -41,6 +41,11 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_MATERIAL,
         name    : 'Surface Material',
         folderName : folderName,
+        description : [
+          "Change how the surfaces are lit:",
+          "  - 'MeshPhysicalMaterial': glossy",
+          "  - 'MeshLambertMaterial': matte",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         const selectedType = controllerSurfaceMaterial.getValue();
@@ -109,6 +114,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_SURFACE,
         name    : 'Surface Type',
         folderName : folderName,
+        description : "Cycle through the subject's surfaces, such as pial, white and " +
+          "inflated.",
       },
       callback  : ( event ) => {
         const selectedType = controllerSurfaceType.getValue();
@@ -143,6 +150,11 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_CLIPPING_PLANE,
         name    : 'Clipping Plane',
         folderName : folderName,
+        description : [
+          "Cut away the surface in front of a slice, to show the MRI slice:",
+          "  - 'disabled': no cut",
+          "  - 'axial', 'coronal', 'sagittal': the slice to cut at",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let idx = overlayChoices.indexOf( controllerClippingPlane.getValue() ) + 1;
@@ -191,6 +203,14 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT,
         name    : 'Left Hemisphere',
         folderName : folderName,
+        description : [
+          "Change how the left hemisphere is shown:",
+          "  - 'normal': solid",
+          "  - 'mesh clipping x 0.3': the front is cut away to see inside",
+          "  - 'mesh clipping x 0.1': more is cut away",
+          "  - 'wireframe': mesh lines only",
+          "  - 'hidden': not shown",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let styleIndex = (corticalDisplay.indexOf( ctrlLHStyle.getValue() ) + 1) % corticalDisplay.length;
@@ -236,6 +256,14 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT,
         name    : 'Right Hemisphere',
         folderName : folderName,
+        description : [
+          "Change how the right hemisphere is shown:",
+          "  - 'normal': solid",
+          "  - 'mesh clipping x 0.3': the front is cut away to see inside",
+          "  - 'mesh clipping x 0.1': more is cut away",
+          "  - 'wireframe': mesh lines only",
+          "  - 'hidden': not shown",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let styleIndex = (corticalDisplay.indexOf( ctrlRHStyle.getValue() ) + 1) % corticalDisplay.length;
@@ -263,6 +291,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT_OPACITY,
         name    : 'Left Opacity',
         folderName : folderName,
+        description : "Make the left hemisphere more transparent with each press, then " +
+          "opaque again.",
       },
       callback  : ( event ) => {
         let opacity = ctrlLHOpacity.getValue() - 0.3;
@@ -289,6 +319,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT_OPACITY,
         name    : 'Right Opacity',
         folderName : folderName,
+        description : "Make the right hemisphere more transparent with each press, then " +
+          "opaque again.",
       },
       callback  : ( event ) => {
         let opacity = ctrlRHOpacity.getValue() - 0.3;
@@ -590,6 +622,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_SURFACE_COLOR,
         name    : "Surface Color Data",
         folderName : folderName,
+        description : "Cycle through the data that colors the surfaces (such as sulc or " +
+          "an annotation) while Surface Color is 'vertices'.",
       },
       callback  : ( event ) => {
         // options

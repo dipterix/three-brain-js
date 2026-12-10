@@ -368,7 +368,8 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_SYNC_THRESHOLD,
         name    : 'Threshold Data',
         folderName : folderName,
-        title   : `Set threshold for contacts to be colored/visible.`
+        description : "Threshold by the data on display: contacts outside Threshold Range" +
+          " lose their color.",
       },
       callback  : () => {
         const currentThresholdRange = this.ctrlThresholdRange.getValue();
@@ -528,6 +529,7 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_TOGGLE_ANIMATION,
         name    : 'Play/Pause',
         folderName : folderName,
+        description : "Play or pause the time series.",
       },
       callback  : () => {
         const isPlaying = this.ctrlAnimPlay.getValue();
@@ -545,6 +547,7 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ANIMATION,
         name    : 'Display Data',
         folderName : folderName,
+        description : "Show the next (d) or previous (D) data on the contacts.",
       },
       callback  : ( event ) => {
         const names = this.animClipNames;

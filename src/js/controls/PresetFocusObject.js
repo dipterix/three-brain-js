@@ -91,7 +91,15 @@ function registerPresetFocusObject( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE,
         name       : 'Focus Object Type',
         folderName : folderName,
-        title      : 'Hold F and click to focus an object of this type; \u21e7F cycles the type',
+        description : [
+          "Hold f and click an object to show its name and value. F changes " +
+          "what f can pick:",
+          "  - 'all': any object",
+          "  - 'surface mesh': brain surfaces",
+          "  - '2D slice': the MRI slices",
+          "  - '3D voxel': the volume",
+          "  - 'streamline': fiber tracts",
+        ].join("\n"),
       },
       callback  : () => {
         const current = FOCUS_OBJECT_TYPES.indexOf( controller.getValue() );

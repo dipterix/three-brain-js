@@ -1879,6 +1879,7 @@ function register_controls_localization( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_REGISTER_FROM_CROSSHAIR,
         name    : 'Register from Crosshair',
         folderName : folderName,
+        description : "Add a contact at the crosshair.",
       },
       callback  : ( event ) => {
         // backtick is shared with the snap to the nearest clickable object
@@ -2068,6 +2069,7 @@ function register_controls_localization( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_R,
         name       : 'Move contact right / left',
         folderName : folderName,
+        description : "Move the highlighted contact right (1) or left (!).",
       },
       callback  : ( event ) => {
         if( event.shiftKey ) {
@@ -2088,6 +2090,7 @@ function register_controls_localization( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_A,
         name       : 'Move contact anterior / posterior',
         folderName : folderName,
+        description : "Move the highlighted contact anterior (2) or posterior (@).",
       },
       callback  : ( event ) => {
         if( event.shiftKey ) {
@@ -2108,6 +2111,7 @@ function register_controls_localization( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_S,
         name       : 'Move contact superior / inferior',
         folderName : folderName,
+        description : "Move the highlighted contact superior (3) or inferior (#).",
       },
       callback  : ( event ) => {
         if( event.shiftKey ) {
@@ -2128,6 +2132,8 @@ function register_controls_localization( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_QUATERNION,
         name       : 'Rotate shaft',
         folderName : folderName,
+        description : "Rotate the electrode about its shaft, one way (4) or the other " +
+          "($).",
       },
       callback  : ( event ) => {
         if( event.shiftKey ) {

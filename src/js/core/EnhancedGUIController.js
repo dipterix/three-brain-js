@@ -558,7 +558,8 @@ class EnhancedGUIController {
     if( typeof text !== "string" ) { text = this._name; }
     if( typeof this._tooltipKey === "string" ) {
       $el.setAttribute( 'viewer-tooltip', this._tooltipKey );
-      text = `${ text } [keyboard shortcut: ${ this._tooltipKey }]`;
+      // its own line, so it does not trail the last line of a description
+      text = `${ text }\n[keyboard shortcut: ${ this._tooltipKey }]`;
     }
     $el.setAttribute( 'data-toggle', "tooltip" );
     $el.setAttribute( 'title', text );

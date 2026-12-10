@@ -38,8 +38,8 @@ class EnhancedGUI {
       this.__eventDispather = new EventDispatcher();
       this._fullPaths = [];
 
-      // `{ key, name, folderName, title }` per keyboard shortcut: filled by
-      // `ViewerControlCenter.bindKeyboard`, read by the shortcut cheatsheet
+      // `{ key, name, folderName, description }` per keyboard shortcut: filled
+      // by `ViewerControlCenter.bindKeyboard`, read by the shortcut cheatsheet
       this.keyboardShortcuts = [];
 
       // Tweakpane appends its own wrapper to `document.body` unless given a

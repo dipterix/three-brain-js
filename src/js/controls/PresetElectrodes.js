@@ -101,6 +101,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_VISIBILITY,
         name    : 'Visibility',
         folderName : folderName,
+        description : [
+          "Choose which contacts are shown:",
+          "  - 'all visible': all of them",
+          "  - 'threshold only': hide those outside the threshold",
+          "  - 'hide inactives': also hide those without data",
+          "  - 'hidden': none",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( visibleChoices.indexOf( controllerElectrodeVisiblility.getValue() ) + 1) % visibleChoices.length;
@@ -130,6 +137,12 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_SHAPE,
         name    : 'Electrode Shape',
         folderName : folderName,
+        description : [
+          "Change how electrode models (such as an sEEG shaft) are shown:",
+          "  - 'prototype+sphere': the model and its contacts",
+          "  - 'prototype': the model only",
+          "  - 'contact-only': the contacts only",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( elecShapeOptions.indexOf( elecShapeCtrl.getValue() ) + 1) % elecShapeOptions.length;
@@ -180,6 +193,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_OUTLINE,
         name    : 'Outlines',
         folderName : folderName,
+        description : [
+          "Draw outlines around the contacts:",
+          "  - 'auto': when the surfaces are see-through",
+          "  - 'on': always",
+          "  - 'active only': on contacts with data",
+          "  - 'off': never",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( outlineOptions.indexOf( controllerElectrodeOutline.getValue() ) + 1) % outlineOptions.length;
@@ -252,6 +272,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_TOGGLE_ELEC_LABEL_VISIBILITY,
         name    : 'Electrode Text',
         folderName : folderName,
+        description : [
+          "Change the text next to each contact:",
+          "  - 'None': no text",
+          "  - 'channel_numbers': channel numbers",
+          "  - 'label_prefix': label prefixes",
+          "  - 'device_name': device names",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         const currentIndex = electrodeTextOptions.indexOf( controllerElectrodeText.getValue() );
@@ -273,6 +300,9 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key        : CONSTANTS.TOOLTIPS.KEY_SNAP_NEAREST_CLICKABLE,
         name       : 'Snap crosshair to nearest electrode / rewind',
         folderName : folderName,
+        description : "Move the crosshair to the nearest contact and select it; ~ moves " +
+          "the crosshair back. In localization mode, the backtick key adds a " +
+          "contact instead.",
       },
       callback  : ( event ) => {
         const intent = this.canvas.get_state( "backtickIntent", "snap-nearest-clickable" );

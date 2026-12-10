@@ -175,6 +175,8 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_VOXEL_TYPE,
         name    : 'Voxel Type',
         folderName : folderName,
+        description : "Cycle through the loaded volumes (such as an atlas or a CT) and " +
+          "'none'.",
       },
       callback  : ( event ) => {
         const currentValue = voxTypeCtrl.getValue();
@@ -235,6 +237,14 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ATLAS_MODE,
         name    : 'Voxel Display',
         folderName : folderName,
+        description : [
+          "Change where the volume (Voxel Type) is shown:",
+          "  - 'hidden': nowhere",
+          "  - 'normal': in the 3D view and the slice panels",
+          "  - 'side camera': in the slice panels only",
+          "  - 'main camera': in the 3D view only",
+          "  - 'anat. slices': on the slices only, without the 3D volume",
+        ].join("\n"),
       },
       callback  : () => {
         let idx = voxelDisplayTypes.indexOf( ctrlDC2Display.getValue() ) + 1;
