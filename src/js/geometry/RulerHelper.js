@@ -337,7 +337,7 @@ class RulerHelper extends Object3D {
           // calculate angles
           const angle = 180 / Math.PI * _dir2.copy( this.knots[ ii + 2 ] ).sub( dirOrigin ).angleTo( _dir );
 
-          this._setSubText(`${angle.toFixed(0)}°`, ii * 2 + 1, { align : "left" })
+          this._setSubText(`${angle.toFixed(0)}\u00b0`, ii * 2 + 1, { align : "left" })
             .position.copy( dirOrigin );
 
         }

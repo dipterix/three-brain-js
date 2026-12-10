@@ -1811,12 +1811,12 @@ function gen_free(g, canvas){
     scanner
 
      canvas.getTransforms("mni152_b")
-        MNI305_tkrRAS: Object { elements: (16) […] }
-        Norig: Object { elements: (16) […] }
-        Torig: Object { elements: (16) […] }
-        tkrRAS_MNI305: Object { elements: (16) […] }
-        tkrRAS_Scanner: Object { elements: (16) […] }
-        xfm: Object { elements: (16) […] }
+        MNI305_tkrRAS: Object { elements: (16) [...] }
+        Norig: Object { elements: (16) [...] }
+        Torig: Object { elements: (16) [...] }
+        tkrRAS_MNI305: Object { elements: (16) [...] }
+        tkrRAS_Scanner: Object { elements: (16) [...] }
+        xfm: Object { elements: (16) [...] }
     */
     if( typeof space === "string" ) {
       const subjectMatrices = canvas.getTransforms( subjectCode );
