@@ -566,11 +566,11 @@ class EnhancedGUIController {
     return text;
   }
 
-  tooltip( text, key ) {
-    if( typeof text !== "string" ) {
-      text = this._blade.element.getAttribute('title') || this._name;
+  tooltip( description, key ) {
+    if( typeof description !== "string" ) {
+      description = this._blade.element.getAttribute('title') || this._name;
     }
-    this._tooltipText = text;
+    this._tooltipText = description;
     if( typeof key === "string" ) { this._tooltipKey = key; }
     return this._applyTooltip();
   }

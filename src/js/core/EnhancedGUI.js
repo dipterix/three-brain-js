@@ -440,7 +440,7 @@ class EnhancedGUI {
     const tooltip = options.tooltip ?? controllerName;
 
     if( tooltip && typeof tooltip === "object" ) {
-      controller.tooltip( tooltip.text, tooltip.key );
+      controller.tooltip( tooltip.description ?? tooltip.text, tooltip.key );
     } else if( typeof tooltip === "string" ) {
       controller.tooltip( tooltip );
     }
