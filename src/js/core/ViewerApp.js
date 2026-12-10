@@ -161,20 +161,28 @@ class ViewerApp extends ThrottledEventDispatcher {
     $RAVEmsg.style.color = "var(--btn-fg)";
     $RAVEmsg.innerHTML = 'Learn more about RAVE<br /><a href="https://rave.wiki/" target="_blank" style="color: var(--tp-blade-foreground-color);">rave.wiki</a> | ';
 
-    // second line: opens the keyboard shortcut cheatsheet
-    const $cheatsheetLink = document.createElement('a');
-    $cheatsheetLink.href = '#';
-    $cheatsheetLink.innerText = 'keyboard shortcut';
-    $cheatsheetLink.style.color = 'var(--tp-blade-foreground-color)';
-    $RAVEmsg.appendChild( $cheatsheetLink );
-    // the cheatsheet belongs to the control center, which is rebuilt with the panel
-    $cheatsheetLink.addEventListener( 'click', ( event ) => {
+    // second line: opens `Controller details`, the list of the control panel
+    const $detailsLink = document.createElement('a');
+    $detailsLink.href = '#';
+    $detailsLink.innerText = 'controller details';
+    $detailsLink.style.color = 'var(--tp-blade-foreground-color)';
+    $RAVEmsg.appendChild( $detailsLink );
+    // the list belongs to the control center, which is rebuilt with the panel;
+    // whether it shows only the controllers with keyboard shortcuts is kept
+    // here, so the choice lasts while the page is open
+    this.controllerDetailsShortcutsOnly = false;
+    $detailsLink.addEventListener( 'click', ( event ) => {
       event.preventDefault();
-      this.controlCenter?.showShortcutCheatsheet();
+      this.controlCenter?.showControllerDetails();
     });
 
     $RAVEmsgWrapper.appendChild($RAVEmsg);
     this.$brandWrapper.appendChild($RAVEmsgWrapper);
+
+    // the top of the control panel, above the folders: the logo row, then rows
+    // that presets add under it (the search box)
+    this.$panelHeader = document.createElement('div');
+    this.$panelHeader.appendChild( this.$brandWrapper );
 
     // --- A ---
     // 0. A small message layer at the bottom for links, status, etc.
@@ -1082,7 +1090,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.controllerGUI = new EnhancedGUI({
       autoPlace: false,
       title : "RAVE Viewer Control Panel",
-      logoElement : this.$brandWrapper
+      logoElement : this.$panelHeader
     });
     // --------------- Register GUI controller ---------------
     // Set default on close handler
@@ -1141,6 +1149,7 @@ class ViewerApp extends ThrottledEventDispatcher {
       }
     }
     // ---- Defaults -----------------------------------------------------------
+    this.controlCenter.addPreset_controllerSearch();
     this.controlCenter.addPreset_background();
     this.controlCenter.addPreset_setCameraPosition2();
     this.controlCenter.addPreset_compass();

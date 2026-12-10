@@ -1,11 +1,14 @@
 /**
- * A dismissable, see-through modal over the viewer: a title, a description,
- * and content made of groups of items.
+ * A dismissable, see-through modal over the viewer: a title, a description
+ * (text, or a DOM node such as a line with a checkbox), and content made of
+ * groups of items.
  *
  * Content is `[{ title, items: [{ keys, label, description, hint, onClick }] }]`:
  *   - `title`   the group heading: text, or a DOM node (a checkbox)
- *   - `keys`    (optional) key texts, each shown as a `<kbd>`; without them the
- *               label takes the whole row
+ *   - `keys`    (optional) key texts, each shown as a `<kbd>`. An empty list
+ *               leaves the key column empty, so the label lines up with the
+ *               labels of rows with keys; without `keys` the label takes the
+ *               whole row
  *   - `label`   the item text
  *   - `description` (optional) text shown under the label, keeping its line
  *               breaks and indents
@@ -84,7 +87,11 @@ class Cheatsheet {
   get description() { return this._description; }
   set description( description ) {
     this._description = description;
-    this.$description.innerText = description;
+    if( description instanceof Node ) {
+      this.$description.replaceChildren( description );
+    } else {
+      this.$description.innerText = description;
+    }
     this.$description.classList.toggle( 'hidden', !description );
   }
 
@@ -113,7 +120,7 @@ class Cheatsheet {
           return;
         }
 
-        if( Array.isArray( item.keys ) && item.keys.length ) {
+        if( Array.isArray( item.keys ) ) {
           const $keys = document.createElement('span');
           item.keys.forEach( key => {
             const $kbd = document.createElement('kbd');

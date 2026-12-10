@@ -39,7 +39,7 @@ class EnhancedGUI {
       this._fullPaths = [];
 
       // `{ key, name, folderName, description }` per keyboard shortcut: filled
-      // by `ViewerControlCenter.bindKeyboard`, read by the shortcut cheatsheet
+      // by `ViewerControlCenter.bindKeyboard`, read by `Controller details`
       this.keyboardShortcuts = [];
 
       // Tweakpane appends its own wrapper to `document.body` unless given a
@@ -437,13 +437,11 @@ class EnhancedGUI {
       })
     }
 
-    const tooltip = options.tooltip ?? controllerName;
-
-    if( tooltip && typeof tooltip === "object" ) {
-      controller.tooltip( tooltip.description ?? tooltip.text, tooltip.key );
-    } else if( typeof tooltip === "string" ) {
-      controller.tooltip( tooltip );
-    }
+    // `tooltip : { description, key }`: the row's hover text, which
+    // `Controller details` also shows (the name when there is none), and the
+    // key badge of its keyboard shortcut
+    const tooltip = options.tooltip ?? {};
+    controller.tooltip( tooltip.description ?? tooltip.text, tooltip.key );
 
     return controller;
   }

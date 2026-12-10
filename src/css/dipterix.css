@@ -276,6 +276,99 @@
   min-width: 0;
 }
 
+/* The search box under the logo (`PresetControllerSearch.js`) and its list of
+ * matches. It sits inside the panel, so it takes the panel's theme, light or
+ * dark. */
+.threejs-control .threejs-control-search {
+  position: relative;
+  padding: var(--cnt-vp, 4px) var(--cnt-hp, 4px) 0 var(--cnt-hp, 4px);
+  line-height: 1.35;
+}
+/* looks like the panel's own text boxes */
+.threejs-control .threejs-control-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--cnt-usz, 20px);
+  margin: 0;
+  padding: 0 var(--bld-hp, 4px);
+  border: 0;
+  border-radius: var(--tp-blade-border-radius, 2px);
+  outline: none;
+  background-color: var(--tp-input-background-color);
+  color: var(--tp-input-foreground-color);
+  font: inherit;
+  line-height: var(--cnt-usz, 20px);
+}
+.threejs-control .threejs-control-search input:hover {
+  background-color: var(--tp-input-background-color-hover);
+}
+.threejs-control .threejs-control-search input:focus {
+  background-color: var(--tp-input-background-color-focus);
+}
+.threejs-control .threejs-control-search input::placeholder {
+  color: var(--tp-input-foreground-color);
+  opacity: 0.6;
+}
+/* the list floats over the folders under the box, like Tweakpane's own pop-ups,
+ * and above the keyboard-shortcut badges (z-index 1); its max height, to the
+ * bottom of the viewer, is set when it opens, and it scrolls past that */
+.threejs-control .threejs-control-search-results {
+  position: absolute;
+  top: 100%;
+  left: var(--cnt-hp, 4px);
+  right: var(--cnt-hp, 4px);
+  z-index: 2;
+  box-sizing: border-box;
+  margin-top: var(--cnt-usp, 4px);
+  padding: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--tp-base-background-color);
+  border-radius: var(--tp-blade-border-radius, 2px);
+  box-shadow: 0 2px 4px var(--tp-base-shadow-color);
+}
+/* a match: its name, and its description under it. The active match, the one
+ * Enter picks, takes the theme's active shade (its hover shade is too faint on
+ * the light panel); the one under the pointer takes the lighter hover shade */
+.threejs-control .threejs-control-search-result {
+  padding: 3px var(--bld-hp, 4px);
+  border-radius: var(--tp-blade-border-radius, 2px);
+  color: var(--tp-label-foreground-color);
+  cursor: pointer;
+}
+.threejs-control .threejs-control-search-result:hover {
+  background-color: var(--tp-container-background-color-hover);
+}
+.threejs-control .threejs-control-search-result.active {
+  background-color: var(--tp-container-background-color-active);
+}
+.threejs-control .threejs-control-search-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* muted like the descriptions in `Controller details`, keeping their line
+ * breaks, and cut to two lines with an ellipsis: the row's hover text has all
+ * of it */
+.threejs-control .threejs-control-search-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 1px;
+  opacity: 0.8;
+  font-size: 0.92em;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+/* "No matching controls", "N more: keep typing to narrow" */
+.threejs-control .threejs-control-search-note {
+  padding: 3px var(--bld-hp, 4px);
+  color: var(--tp-label-foreground-color);
+  opacity: 0.7;
+}
+
 
 .THREEBRAIN-SIDE-DIVIDER {
   width: 5px;
@@ -506,9 +599,10 @@
   cursor: pointer;
 }
 
-/* Keyboard shortcut cheatsheet: see-through, over the whole viewer (the
- * control panel is z-index 10), in the panel's theme colors (see `.tp-rotv`);
- * the blur keeps the panel's text behind from colliding with the list. */
+/* Cheatsheet (`Controller details`, `Bookmark Settings`): see-through, over
+ * the whole viewer (the control panel is z-index 10), in the panel's theme
+ * colors (see `.tp-rotv`); the blur keeps the panel's text behind from
+ * colliding with the list. */
 .threejs-brain-cheatsheet {
   position: absolute;
   inset: 0;
@@ -610,6 +704,13 @@
   opacity: 0.8;
 }
 
+/* `Controller details`: under the intro line, the box that narrows the list
+ * to the controllers with keyboard shortcuts; the rest of its look comes from
+ * the bookmark dialog's box rules below */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter {
+  margin-top: 0.4em;
+}
+
 /* an item's description, under its name: muted like the sheet's description,
  * keeping its line breaks and the indent of its "  - 'value': ..." lines */
 .threejs-brain-cheatsheet-item-description {
@@ -619,7 +720,7 @@
   white-space: pre-wrap;
 }
 
-/* A sheet with descriptions (the shortcut list) gets wider columns, and its
+/* A sheet with descriptions (`Controller details`) gets wider columns, and its
  * groups, now long, may go on in the next column between two rows, so the
  * columns come out even. Other sheets (Bookmark Settings) keep the rules
  * above. */
@@ -658,8 +759,9 @@
 
 /* The bookmark dialog (`PresetBookmark.js`): a cheatsheet whose rows are
  * checkboxes, a name box, the bookmark link and a copy button, in the panel's
- * theme colors */
-.threejs-brain-cheatsheet .threejs-brain-bookmark-check {
+ * theme colors. The `Controller details` filter box shares the box rules. */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter {
   display: flex;
   align-items: baseline;
   gap: 0.4em;
@@ -674,7 +776,8 @@
   color: var(--tp-label-foreground-color);
 }
 
-.threejs-brain-cheatsheet .threejs-brain-bookmark-check input {
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check input,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter input {
   flex: none;
   margin: 0;
   accent-color: var(--tp-label-foreground-color);

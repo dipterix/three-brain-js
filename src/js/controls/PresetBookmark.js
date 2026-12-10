@@ -277,8 +277,9 @@ function registerPresetBookmark( ViewerControlCenter ) {
       dialog.show();
     }, {
       folderName : folderName,
-      tooltip    : "Save the settings you changed as a browser bookmark. " +
-        "Clicking it on any threeBrain page applies them again.",
+      tooltip    : {
+        description : "Save the settings you changed as a browser bookmark.",
+      },
     });
   };
 

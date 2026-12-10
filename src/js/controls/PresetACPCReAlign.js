@@ -142,34 +142,58 @@ function registerPresetACPCReAlign( ViewerControlCenter ){
       'Click to Register/Reset AC', () => {
         registerStart( 'AC' );
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Start marking the anterior commissure (AC): put the crosshair on it, " +
+            "then confirm.",
+        },
+      }
     );
     this.gui.addController(
       'Confirm Updating AC', () => {
         this.setACPC( this.canvas._crosshairPosition, "AC" );
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : { description : "Save the crosshair position as the AC." },
+      }
     ).hide();
     this.acPosCtrl = this.gui.addController(
       'AC (ScanRAS)', "Unset",
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : { description : "The saved AC, in scanner coordinates." },
+      }
     );
 
     const findPCCtrl = this.gui.addController(
       'Click to Register/Reset PC', () => {
         registerStart( 'PC' );
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Start marking the posterior commissure (PC): put the crosshair on it, " +
+            "then confirm.",
+        },
+      }
     );
     const setPCCtrl = this.gui.addController(
       'Confirm Updating PC', () => {
         this.setACPC( this.canvas._crosshairPosition, "PC" );
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : { description : "Save the crosshair position as the PC." },
+      }
     ).hide();
     this.pcPosCtrl = this.gui.addController(
       'PC (ScanRAS)', "Unset",
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : { description : "The saved PC, in scanner coordinates." },
+      }
     );
 
     const findRotationCtrl = this.gui.addController(
@@ -222,7 +246,13 @@ function registerPresetACPCReAlign( ViewerControlCenter ){
         // set camera
         // this.gui.hideControllers(['Start to locate AC', 'Start to locate PC', 'Set AC', 'Set PC'])
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Start setting the head rotation: turn the 3D view until the midline " +
+            "runs straight up the screen, then confirm.",
+        },
+      }
     );
     findRotationCtrl.hide();
 
@@ -230,7 +260,10 @@ function registerPresetACPCReAlign( ViewerControlCenter ){
       'Confirm Updating Rotation', () => {
         this.setACPCNormal();
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : { description : "Save the rotation from the current 3D view." },
+      }
     );
     setRotationCtrl.hide();
 

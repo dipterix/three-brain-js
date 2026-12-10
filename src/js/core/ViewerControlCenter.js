@@ -77,6 +77,9 @@ import { registerPresetFocusObject } from '../controls/PresetFocusObject.js';
 // Bookmark the settings someone changed
 import { registerPresetBookmark } from '../controls/PresetBookmark.js';
 
+// Search the control panel rows (a box under the logo)
+import { registerPresetControllerSearch } from '../controls/PresetControllerSearch.js';
+
 // const mouseMoveEvent = { type : "viewerApp.mouse.mousemove" };
 const mouseSingleClickEvent = { type : "viewerApp.mouse.singleClick" };
 const mouseDoubleClickEvent = { type : "viewerApp.mouse.doubleClick" };
@@ -115,12 +118,26 @@ class ViewerControlCenter extends EventDispatcher {
 
     this.cache = {};
 
-    // lists `this.gui.keyboardShortcuts`; see `showShortcutCheatsheet`
-    this.shortcutCheatsheet = new Cheatsheet({
+    // lists the control panel; see `showControllerDetails`. Its box narrows the
+    // list to the controllers with keyboard shortcuts; the app keeps the box's
+    // state, as this control center is rebuilt with the panel
+    const $shortcutsOnly = document.createElement('input');
+    $shortcutsOnly.type = 'checkbox';
+    $shortcutsOnly.checked = !!this.app.controllerDetailsShortcutsOnly;
+    $shortcutsOnly.addEventListener( 'change', () => {
+      this.app.controllerDetailsShortcutsOnly = $shortcutsOnly.checked;
+      this.showControllerDetails();
+    });
+    const $filter = document.createElement('label');
+    $filter.classList.add( 'threejs-brain-cheatsheet-filter' );
+    $filter.append( $shortcutsOnly, 'Only controllers with keyboard shortcuts' );
+    const $intro = document.createElement('div');
+    $intro.append( 'Keys work while the pointer is over the viewer. Click a name to find ' +
+      'it in the control panel. Esc or click outside to close.', $filter );
+    this.controllerDetails = new Cheatsheet({
       $parent     : this.canvas.$el,
-      title       : 'Keyboard shortcuts',
-      description : 'Keys work while the pointer is over the viewer. ' +
-        'Click a name to find it in the control panel. Esc or click outside to close.',
+      title       : 'Controller details',
+      description : $intro,
     });
 
     // colormap for surfaces and volumes
@@ -484,7 +501,11 @@ class ViewerControlCenter extends EventDispatcher {
     if( this.bookmarkDialog ) {
       this.bookmarkDialog.dispose();
     }
-    this.shortcutCheatsheet.dispose();
+    // the search box lives in the panel header, which outlasts the panel
+    if( this.controllerSearch ) {
+      this.controllerSearch.dispose();
+    }
+    this.controllerDetails.dispose();
   }
 
   _onSetSliceCrosshair = ( event ) => {
@@ -742,12 +763,12 @@ class ViewerControlCenter extends EventDispatcher {
       });
     }
     // `tooltip` puts the key badge `tooltip.key` on the panel row `tooltip.name`
-    // and lists the shortcut in the cheatsheet, grouped by `tooltip.folderName`.
-    // `tooltip.description` says what the key does and what each value it
-    // cycles through means: the cheatsheet shows it under the name, and the row
-    // uses it as its hover hint. A name with no row only lists it (the fake
-    // controller's `tooltip` does nothing). `tooltip: null` keeps a shortcut
-    // hidden.
+    // and lists the shortcut in `Controller details`, in the folder
+    // `tooltip.folderName`. `tooltip.description` says what the key does and
+    // what each value it cycles through means: `Controller details` shows it
+    // under the name, and the row uses it as its hover hint. A name with no row
+    // only lists it (the fake controller's `tooltip` does nothing).
+    // `tooltip: null` keeps a shortcut hidden.
     if( tooltip && typeof tooltip === "object" ) {
       const controller = this.gui.getController( tooltip.name, tooltip.folderName );
       controller.tooltip( tooltip.description, tooltip.key );
@@ -763,36 +784,72 @@ class ViewerControlCenter extends EventDispatcher {
   }
 
   /**
-   * Opens the keyboard shortcut cheatsheet. The list is built here, not in the
-   * constructor, because the presets bind their keys after it.
+   * Opens `Controller details`: every visible control panel row, folder by
+   * folder in panel order (a subfolder after its parent, titled by its path),
+   * with its keys and its description, which is the row's tooltip. Keyboard
+   * shortcuts without a visible row, such as zoom or the ruler, follow their
+   * folder's rows. With the box ticked (`app.controllerDetailsShortcutsOnly`),
+   * only the rows with keys and those shortcuts are listed. The list is built
+   * here, not in the constructor, because the presets add rows and bind keys
+   * after it.
    */
-  showShortcutCheatsheet() {
-    // one group per panel folder, in the panel's folder order
-    const groups = new Map();
-    this.gui.folders.forEach( folder => { groups.set( folder._title, [] ); });
-    this.gui.keyboardShortcuts.forEach( shortcut => {
-      const group = shortcut.folderName || 'Default';
-      if( !groups.has( group ) ) { groups.set( group, [] ); }
+  showControllerDetails() {
+    const shortcutsOnly = !!this.app.controllerDetailsShortcutsOnly;
 
-      // clicking the name finds the row, if there is a visible one to find
+    // "z/Z" -> [ "z", "Z" ]. The panel badges mark Shift with an arrow; the
+    // sheet shows the character a shifted key types instead, as on a US
+    // keyboard: "R" for Shift+r, "~" for Shift+`
+    const keycaps = ( keys ) => keys.split('/').map( key => {
+      if( !key.startsWith( "\u21e7" ) ) { return key; }
+      const base = key.slice( 1 );
+      const at = "`1234567890-=[];,.".indexOf( base );
+      return at < 0 ? base.toUpperCase() : "~!@#$%^&*()_+{}:<>"[ at ];
+    });
+
+    // one group per folder, hidden ones too, so that a shortcut whose folder
+    // is hidden still lands in its place
+    const groups = new Map();
+    const listed = new Set();
+    const addFolder = ( folder, title, hidden ) => {
+      hidden = hidden || folder._pane.hidden;
+      const items = [];
+      groups.set( title, items );
+      if( !hidden ) {
+        folder.controllers.forEach( controller => {
+          const key = controller._tooltipKey;
+          if( controller._hidden || ( shortcutsOnly && typeof key !== "string" ) ) { return; }
+          listed.add( controller );
+          items.push({
+            // no keys: an empty key column, so every name lines up
+            keys        : typeof key === "string" ? keycaps( key ) : [],
+            label       : controller._name,
+            description : controller._tooltipText !== controller._name ?
+              controller._tooltipText : undefined,
+            // clicking the name finds the row
+            onClick     : () => {
+              this.controllerDetails.hide();
+              controller.highlight();
+            },
+          });
+        });
+      }
+      folder.folders.forEach( subfolder => {
+        addFolder( subfolder, `${ title } > ${ subfolder._title }`, hidden );
+      });
+    };
+    this.gui.folders.forEach( folder => { addFolder( folder, folder._title, false ); });
+
+    // shortcuts without a visible row: listed, with no row to find
+    this.gui.keyboardShortcuts.forEach( shortcut => {
       const controller = this.gui.getController( shortcut.name, shortcut.folderName );
-      const hasRow = !controller.isfake && !controller._hidden;
-      groups.get( group ).push({
-        // "z/Z" -> [ "z", "Z" ]. The panel badges mark Shift with an arrow; the
-        // sheet shows the character a shifted key types instead, as on a US
-        // keyboard: "R" for Shift+r, "~" for Shift+`
-        keys        : shortcut.key.split('/').map( key => {
-          if( !key.startsWith( "\u21e7" ) ) { return key; }
-          const base = key.slice( 1 );
-          const at = "`1234567890-=[];,.".indexOf( base );
-          return at < 0 ? base.toUpperCase() : "~!@#$%^&*()_+{}:<>"[ at ];
-        }),
+      if( listed.has( controller ) ) { return; }
+      const title = ( shortcut.folderName || 'Default' )
+        .split( '>' ).map( part => part.trim() ).join( ' > ' );
+      if( !groups.has( title ) ) { groups.set( title, [] ); }
+      groups.get( title ).push({
+        keys        : keycaps( shortcut.key ),
         label       : shortcut.name,
         description : shortcut.description,
-        onClick     : hasRow ? () => {
-          this.shortcutCheatsheet.hide();
-          controller.highlight();
-        } : undefined,
       });
     });
 
@@ -800,8 +857,8 @@ class ViewerControlCenter extends EventDispatcher {
     groups.forEach( ( items, title ) => {
       if( items.length ) { content.push({ title, items }); }
     });
-    this.shortcutCheatsheet.content = content;
-    this.shortcutCheatsheet.show();
+    this.controllerDetails.content = content;
+    this.controllerDetails.show();
   }
 
   enablePlayback ( enable = true ) {
@@ -1327,5 +1384,6 @@ ViewerControlCenter = registerPresetRemoteControl( ViewerControlCenter );
 ViewerControlCenter = registerPresetHiddenFeatures( ViewerControlCenter );
 ViewerControlCenter = registerPresetFocusObject( ViewerControlCenter );
 ViewerControlCenter = registerPresetBookmark( ViewerControlCenter );
+ViewerControlCenter = registerPresetControllerSearch( ViewerControlCenter );
 
 export { ViewerControlCenter };

@@ -13,7 +13,13 @@ function registerDragNDropFile( ViewerControlCenter ){
 
   ViewerControlCenter.prototype.addPreset_dragdrop = function(){
     const folderName = CONSTANTS.FOLDERS[ 'dragdrop' ];
-    const dndctrl = this.gui.addController( "Dragdrop Uploader", () => {}, { folderName : folderName } );
+    const dndctrl = this.gui.addController( "Dragdrop Uploader", () => {}, {
+      folderName : folderName,
+      tooltip : {
+        description : "Drop files here to add them to the viewer: volumes, surfaces, " +
+          "streamlines, electrode tables or color maps.",
+      },
+    } );
 
     const folder = this.gui.getFolder( folderName );
     folder.domElement.classList.add("threejs-control-ensure-width");
@@ -89,13 +95,19 @@ function registerDragNDropFile( ViewerControlCenter ){
         this.dispatchEvent( clearAllSurfaceEvent );
         this.canvas.needsUpdate = true;
       },
-      { folderName : surfaceFolderName }
+      {
+        folderName : surfaceFolderName,
+        tooltip : { description : "Remove every surface added by dropping files." },
+      }
     );
 
     this.gui
       .addController(
         "Visibility (all surfaces)",
-        "visible", { args: ["visible", "hidden"], folderName : surfaceFolderName } )
+        "visible", {
+          args: ["visible", "hidden"], folderName : surfaceFolderName,
+          tooltip : { description : "Show or hide every dropped surface." },
+        } )
       .onChange(v => {
         if( typeof v !== "string" || !(v === "visible" || v === "hidden") ) { return; }
         this.dispatchEvent({
@@ -107,7 +119,10 @@ function registerDragNDropFile( ViewerControlCenter ){
     this.gui
       .addController(
         "Opacity (all surfaces)",
-        1, { folderName : surfaceFolderName } )
+        1, {
+          folderName : surfaceFolderName,
+          tooltip : { description : "Opacity of every dropped surface." },
+        } )
       .min(0).max(1)
       .onChange(v => {
         if( !v ) { v = 0; }
@@ -127,13 +142,19 @@ function registerDragNDropFile( ViewerControlCenter ){
         this.updateDataCube2Types();
         this.canvas.needsUpdate = true;
       },
-      { folderName : volumeFolderName }
+      {
+        folderName : volumeFolderName,
+        tooltip : { description : "Remove every volume added by dropping files." },
+      }
     );
 
     this.gui
       .addController(
         "Visibility (all volumes)",
-        "visible", { args: ["visible", "hidden"], folderName : volumeFolderName } )
+        "visible", {
+          args: ["visible", "hidden"], folderName : volumeFolderName,
+          tooltip : { description : "Show or hide every dropped volume." },
+        } )
       .onChange(v => {
         if( typeof v !== "string" || !(v === "visible" || v === "hidden") ) { return; }
         this.dispatchEvent({
@@ -144,7 +165,10 @@ function registerDragNDropFile( ViewerControlCenter ){
     this.gui
       .addController(
         "Opacity (all volumes)",
-        1, { folderName : volumeFolderName } )
+        1, {
+          folderName : volumeFolderName,
+          tooltip : { description : "Opacity of every dropped volume." },
+        } )
       .min(0).max(1)
       .onChange( async (v) => {
         if( !v ) { v = 0; }
@@ -164,13 +188,19 @@ function registerDragNDropFile( ViewerControlCenter ){
         this.dispatchEvent( clearAllTractEvent );
         this.canvas.needsUpdate = true;
       },
-      { folderName : tractFolderName }
+      {
+        folderName : tractFolderName,
+        tooltip : { description : "Remove every streamline file added by dropping files." },
+      }
     );
 
     this.gui
       .addController(
         "Visibility (all streamlines)",
-        "visible", { args: ["visible", "hidden"], folderName : tractFolderName } )
+        "visible", {
+          args: ["visible", "hidden"], folderName : tractFolderName,
+          tooltip : { description : "Show or hide every dropped streamline file." },
+        } )
       .onChange(v => {
         if( typeof v !== "string" || !(v === "visible" || v === "hidden") ) { return; }
         this.dispatchEvent({

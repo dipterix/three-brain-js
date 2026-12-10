@@ -257,7 +257,12 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
     // Controls the opacity of the voxels
     this.canvas.set_state("overlayAlpha", -1);
     const ctrlVoxelOpacity = this.gui
-      .addController('Voxel Opacity', 0.0, { folderName : folderName })
+      .addController('Voxel Opacity', 0.0, {
+        folderName : folderName,
+        tooltip : {
+          description : "Opacity of the volume (Voxel Type); at 0 the slices show it as outlines.",
+        },
+      })
       .min(0).max(1).decimals(2)
       .onChange( async (v) => {
         const opa = v < 0.001 ? -1 : v;
@@ -275,7 +280,10 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
 
 
     const ctrlContinuousThresholdLB = this.gui
-      .addController('Voxel Min', -100000, { folderName : folderName })
+      .addController('Voxel Min', -100000, {
+        folderName : folderName,
+        tooltip : { description : "Lowest value of the volume to show." },
+      })
       .min(-100000).max(100000).step( 0.1 )
       .onChange( async ( v ) => {
         voxelLB = v;
@@ -283,7 +291,10 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
         applyContinuousSelection();
       });
     const ctrlContinuousThresholdUB = this.gui
-      .addController('Voxel Max', 100000, { folderName : folderName })
+      .addController('Voxel Max', 100000, {
+        folderName : folderName,
+        tooltip : { description : "Highest value of the volume to show." },
+      })
       .min(-100000).max(100000).step( 0.1 )
       .onChange( async ( v ) => {
         voxelUB = v;
@@ -292,7 +303,13 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
       });
 
     const ctrlComponentIndex = this.gui
-      .addController('Component Index', 0, { folderName : folderName })
+      .addController('Component Index', 0, {
+        folderName : folderName,
+        tooltip : {
+          description : "For a volume with several components (such as a 4D image), the one to " +
+            "show.",
+        },
+      })
       .min(0).max(0).step(1)
       .onChange(v => {
         if( typeof v !== "number" || v < 0 ) { return; }
@@ -305,7 +322,10 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
 
     const continuousColorMaps = ["unset", ...Object.keys(ColorMapKeywords)];
     const ctrlContinuousColorMap = this.gui
-      .addController('Voxel Cmap', "unset", { args: continuousColorMaps, folderName : folderName })
+      .addController('Voxel Cmap', "unset", {
+        args: continuousColorMaps, folderName : folderName,
+        tooltip : { description : "Color map of a volume with continuous values." },
+      })
       .onChange( async ( v ) => {
         if( v === "unset" || continuousColorMaps.indexOf(v) < 0 ) { return; }
         const dataCubeInstance = this.getActiveDataCube2();
@@ -325,7 +345,13 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
       });
 
     const ctrlDynamicColorMap = this.gui
-      .addController('Dynamic Color Map', false, { folderName : folderName })
+      .addController('Dynamic Color Map', false, {
+        folderName : folderName,
+        tooltip : {
+          description : "Stretch the color map from Voxel Min to Voxel Max, instead of ColorMap " +
+            "Min to ColorMap Max.",
+        },
+      })
       .onChange(v => {
         if( v ) {
           this.gui.hideControllers(['ColorMap Min', 'ColorMap Max'], folderName);
@@ -338,14 +364,20 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
       });
 
     const ctrlContinuousColorLB = this.gui
-      .addController('ColorMap Min', -100000, { folderName : folderName })
+      .addController('ColorMap Min', -100000, {
+        folderName : folderName,
+        tooltip : { description : "Value at the low end of the color map." },
+      })
       .onChange( async ( v ) => {
         voxelPaletteLB = v;
 
         applyContinuousSelection();
       });
     const ctrlContinuousColorUB = this.gui
-      .addController('ColorMap Max', 100000, { folderName : folderName })
+      .addController('ColorMap Max', 100000, {
+        folderName : folderName,
+        tooltip : { description : "Value at the high end of the color map." },
+      })
       .onChange( async ( v ) => {
         voxelPaletteUB = v;
 
@@ -353,7 +385,13 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
       });
 
     this.gui
-      .addController('Symmetric Color Map', false, { folderName : folderName })
+      .addController('Symmetric Color Map', false, {
+        folderName : folderName,
+        tooltip : {
+          description : "Color by distance from Symmetric Density Value, so values the same " +
+            "distance above and below it get the same color.",
+        },
+      })
       .onChange(v => {
         if( v ) {
           this.canvas.set_state("symmetricColorDataCube2", true);
@@ -370,7 +408,10 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
       });
 
     const ctrlSymValue = this.gui
-      .addController('Symmetric Density Value', 0, { folderName : folderName })
+      .addController('Symmetric Density Value', 0, {
+        folderName : folderName,
+        tooltip : { description : "The center value of Symmetric Color Map." },
+      })
       .onChange(v => {
         if( typeof v !== "number" ) { return; }
         this.canvas.set_state("symmetricValueDataCube2", v);
@@ -384,7 +425,13 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
 
 
     const ctrlDiscreteSelector = this.gui
-      .addController('Voxel Label', "", { folderName : folderName })
+      .addController('Voxel Label', "", {
+        folderName : folderName,
+        tooltip : {
+          description : "Show only these atlas labels: numbers or ranges, such as 17, 53, " +
+            "1000-1035; blank shows all.",
+        },
+      })
       .onFinishChange( async (v) => {
         if(typeof(v) !== "string"){ return; }
         const currentVoxelType = this.gui.getController('Voxel Type').getValue();
@@ -417,7 +464,12 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
         applyDiscreteSelection();
       });
 
-    const ctrlISOSurface = this.gui.addController('ISO Surface', false, { folderName : folderName })
+    const ctrlISOSurface = this.gui.addController('ISO Surface', false, {
+      folderName : folderName,
+      tooltip : {
+        description : "Show the volume as a smooth surface instead of voxels in the 3D view.",
+      },
+    })
       .onChange( v => {
         if( v ) {
           this.canvas.set_state("voxelISOSurface", true);
@@ -442,7 +494,10 @@ function registerPresetRaymarchingVoxels( ViewerControlCenter ){
         ctrlISOSurface.setValue( false );
       }
       this.canvas.needsUpdate = true;
-    }, { folderName : folderName });
+    }, {
+      folderName : folderName,
+      tooltip : { description : "Rebuild that surface from the current volume and range." },
+    });
 
     // show the toggle and its update button on one row
     mergeControllerRows( ctrlISOSurface, ctrlISOUpdate );

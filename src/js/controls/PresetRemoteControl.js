@@ -17,7 +17,13 @@ function registerPresetRemoteControl( ViewerControlCenter ){
 
     const defaultPasskey = String( app.remoteDriver?.passkey ?? app.settings?.remote_passkey ?? remembered?.passkey ?? DEFAULT_PASSKEY )
 
-    const passkey = gui.addController( "Passkey", defaultPasskey, { folder_name: folderName } );
+    const passkey = gui.addController( "Passkey", defaultPasskey, {
+      folder_name: folderName,
+      tooltip : {
+        description : "Passkey for connecting this viewer to a remote control hub, such as an AI " +
+          "assistant.",
+      },
+    } );
     const connect = gui.addController( "Connect", () => {
       const driver = app.remoteDriver;
 
@@ -32,7 +38,13 @@ function registerPresetRemoteControl( ViewerControlCenter ){
       created.onStatusChange = refresh;
       created.connect( passkey.getValue() );
 
-    }, { folder_name: folderName } );
+    }, {
+      folder_name: folderName,
+      tooltip : {
+        description : "Connect to the remote control hub with the passkey; while connected, it " +
+          "disconnects.",
+      },
+    } );
 
     const status = gui
       .addController(
@@ -40,11 +52,15 @@ function registerPresetRemoteControl( ViewerControlCenter ){
         {
           type: "multiline",
           folder_name: folderName,
-          moreArgs: { multiline: true, rows: 2, readonly: true }
+          moreArgs: { multiline: true, rows: 2, readonly: true },
+          tooltip : { description : "(Read-only) Whether this viewer is connected to the remote control hub." }
         })
       .disable();
     
-    const autoConnect = gui.addController( "Auto-connect", true, { folder_name: folderName } )
+    const autoConnect = gui.addController( "Auto-connect", true, {
+      folder_name: folderName,
+      tooltip : { description : "Reconnect by itself when the hub connection drops." },
+    } )
       .onChange(( value ) => {
         if( app.remoteDriver ) { app.remoteDriver.setAutoConnect( value ); }
       });

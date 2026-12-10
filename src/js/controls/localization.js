@@ -1437,7 +1437,16 @@ function register_controls_localization( ViewerControlCenter ){
       .addController(
         'Edit Mode', "disabled", {
           folderName: folderName,
-          args: ['disabled', 'CT/volume', 'MRI slice', 'refine']
+          args: ['disabled', 'CT/volume', 'MRI slice', 'refine'],
+          tooltip : {
+            description : [
+              "How to add or edit contacts:",
+              "  - 'disabled': no editing",
+              "  - 'CT/volume': click the CT to add a contact",
+              "  - 'MRI slice': click an MRI slice to add a contact",
+              "  - 'refine': adjust the contacts already added",
+            ].join("\n"),
+          }
         })
       .onChange((v) => {
 
@@ -1480,7 +1489,8 @@ function register_controls_localization( ViewerControlCenter ){
     const auto_refine = this.gui
       .addController(
         'Auto Refine', false, {
-          folderName: folderName
+          folderName: folderName,
+          tooltip : { description : "Center each new contact on its bright spot in the CT." }
         })
       .onChange(v => {
         this.canvas.set_state( "auto_refine_electrodes", v );
@@ -1490,7 +1500,8 @@ function register_controls_localization( ViewerControlCenter ){
     this.gui
       .addController(
         'Electrode Decoration', false, {
-          folderName: folderName
+          folderName: folderName,
+          tooltip : { description : "Show or hide the text labels added to the 3D view." }
         })
       .onChange(v => {
 
@@ -1501,7 +1512,10 @@ function register_controls_localization( ViewerControlCenter ){
       .setValue( true );
 
     const elec_size = this.gui
-      .addController( 'Electrode Scale', 1.0, { folderName: folderName })
+      .addController( 'Electrode Scale', 1.0, {
+        folderName: folderName,
+        tooltip : { description : "Size of the contacts drawn while localizing." },
+      })
       .min(0.2).max(2).decimals(1)
       .onChange((v) => {
 
@@ -1516,7 +1530,16 @@ function register_controls_localization( ViewerControlCenter ){
     this.gui
       .addController('Brain Shift', "disabled", {
         folderName: folderName,
-        args: ['disabled', 'soft threshold', 'hard threshold']
+        args: ['disabled', 'soft threshold', 'hard threshold'],
+        tooltip : {
+          description : [
+            "Account for brain shift: place contacts on the brain's outer surface (arrows show " +
+              "the shift) to look up their atlas labels:",
+            "  - 'disabled': no shift",
+            "  - 'soft threshold': every contact, shifted by at most Max Shift",
+            "  - 'hard threshold': only contacts within Max Shift of the surface",
+          ].join("\n"),
+        }
       })
       .onChange(v => {
         if( v === "disabled" ) {
@@ -1530,7 +1553,10 @@ function register_controls_localization( ViewerControlCenter ){
       });
 
     const ctrlMaxShift = this.gui
-      .addController('Max Shift', 50.0, { folderName: folderName })
+      .addController('Max Shift', 50.0, {
+        folderName: folderName,
+        tooltip : { description : "The farthest a contact may be shifted for Brain Shift." },
+      })
       .min(0.0).max(50).step(0.1).decimals(1)
       .onChange(v => {
         this.startBrainShift({ threshold : v });
@@ -1579,7 +1605,7 @@ function register_controls_localization( ViewerControlCenter ){
       }
     },  {
       folderName: folderName,
-      tooltip: "To highlight, double-click on the contact. You will see it becomes red-colored."
+      tooltip: { description: "To highlight, double-click on the contact. You will see it becomes red-colored." }
     });
 
     this.gui.addController( 'Reset Highlighted', () => {
@@ -1596,7 +1622,8 @@ function register_controls_localization( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       }
     },  {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : { description : "Put the highlighted contact back where it was added." }
     });
 
     this.gui.addController( 'Auto-Adjust All', () => {
@@ -1614,25 +1641,35 @@ function register_controls_localization( ViewerControlCenter ){
       this.canvas.needsUpdate = true;
     },  {
       folderName: folderName,
-      tooltip: "To manually adjust, use keyboard keys to move contacts in 3D: [right: `1`], [left: `shift+1`], [anterior: `2`], [posterior: `shift+2`], [superior: `3`], [inferior: `shift+3`]"
+      tooltip: { description: "To manually adjust, use keyboard keys to move contacts in 3D: [right: `1`], [left: `shift+1`], [anterior: `2`], [posterior: `shift+2`], [superior: `3`], [inferior: `shift+3`]" }
     });
 
 
 
     // Calculate RAS
     const tkr_loc = this.gui.addController( '- tkrRAS', "", {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : {
+        description : "Position of the point under the mouse in tkrRAS coordinates; in refine " +
+          "mode, of the highlighted contact.",
+      }
     });
     const mni_loc = this.gui.addController( '- MNI305', "", {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : { description : "The same position in MNI305 coordinates." }
     });
     const t1_loc = this.gui.addController( '- T1 RAS', "", {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : { description : "The same position in T1 scanner coordinates." }
     });
 
     // interpolate
     const interpolate_size = this.gui.addController( 'Interp Size', "1", {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : {
+        description : "How many contacts Interpolate and Extrapolate add, or the gaps between " +
+          "contacts, such as 3.5 x 7.",
+      }
     }).onChange((v) => {
       // let RAVE know!
       this.broadcast();
@@ -1765,7 +1802,13 @@ function register_controls_localization( ViewerControlCenter ){
       () => {
         interpolateContacts(auto_refine.getValue());
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Add contacts evenly between the last two contacts (Interp Size sets how " +
+            "many).",
+        },
+      }
     );
 
     this.gui.addController(
@@ -1773,7 +1816,12 @@ function register_controls_localization( ViewerControlCenter ){
       () => {
         interpolateContacts(false);
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "The same as Interpolate, without centering the new contacts on the CT.",
+        },
+      }
     );
 
     this.gui.addController(
@@ -1841,7 +1889,13 @@ function register_controls_localization( ViewerControlCenter ){
 
 
       },
-      { folderName: folderName }
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Add contacts past the last contact, in the direction of the last two " +
+            "(Interp Size sets how many).",
+        },
+      }
     );
 
     // Add electrode from crosshair
@@ -1866,7 +1920,7 @@ function register_controls_localization( ViewerControlCenter ){
     };
     this.gui.addController( 'Register from Crosshair', registerFromCrosshair, {
       folderName: folderName,
-      tooltip: "No adjustment will be applied."
+      tooltip: { description: "No adjustment will be applied." }
     });
 
     this.bindKeyboard({
@@ -1894,7 +1948,8 @@ function register_controls_localization( ViewerControlCenter ){
     this.gui.addController( 'Download Current as CSV', () => {
       this.canvas.download_electrodes("csv");
     }, {
-      folderName: folderName
+      folderName: folderName,
+      tooltip : { description : "Download the contacts localized so far as a table (CSV)." }
     });
 
     // add canvas update

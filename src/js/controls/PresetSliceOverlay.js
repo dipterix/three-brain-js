@@ -85,7 +85,10 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     });
 
     this.gui.addController(
-      'Slice Brightness', 0.0, { folderName: folderName })
+      'Slice Brightness', 0.0, {
+        folderName: folderName,
+        tooltip : { description : "Brightness of the MRI slices." },
+      })
       .min(-1).max(1).step(0.01)
       .onChange((v) => {
         this.canvas.set_state("sliceBrightness", v);
@@ -94,7 +97,10 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       })
 
     this.gui.addController(
-      'Slice Contrast', 0.0, { folderName: folderName })
+      'Slice Contrast', 0.0, {
+        folderName: folderName,
+        tooltip : { description : "Contrast of the MRI slices." },
+      })
       .min(-1).max(1).step(0.01)
       .onChange((v) => {
         this.canvas.set_state("sliceContrast", v);
@@ -103,7 +109,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       })
 
     this.gui.addController(
-      'Slice Mask', 0.0, { folderName: folderName })
+      'Slice Mask', 0.0, {
+        folderName: folderName,
+        tooltip : {
+          description : "Make the dark parts of the slices see-through: the higher, the more is " +
+            "hidden.",
+        },
+      })
       .min(0).max(1).step(0.005)
       .onChange((v) => {
         this.canvas.set_state("sliceMaskThrehsold", v);
@@ -173,7 +185,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     this.gui
       .addController(
         'Radiographic View', false,
-        { folderName: folderName })
+        {
+          folderName: folderName,
+          tooltip : {
+            description : "Show the slice panels in radiological convention: the patient's right " +
+              "on the screen's left.",
+          },
+        })
       .onChange(v => {
         const radiographic = v === true ? true : false
         this.canvas.set_state("sideCameraRadiographic", radiographic);
@@ -183,7 +201,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     this.canvas.set_state("sideCameraRadiographic", false);
 
 
-    this.gui.addController( 'Crosshair Gap', 0.0, { folderName: folderName })
+    this.gui.addController( 'Crosshair Gap', 0.0, {
+      folderName: folderName,
+      tooltip : {
+        description : "Leave a gap in the middle of the crosshair so it does not cover the spot; " +
+          "the largest value hides the crosshair.",
+      },
+    })
       .min(0).max(50).step(1)
       .onChange(v => {
         if ( typeof v === "number" && v >= 0 && v < 100 ) {
@@ -206,7 +230,12 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       this.canvas.resetSideCanvas( sideCameraZoom, sidePanelWidth, sidePanelOffset );
     };
     const resetController = this.gui.addController(
-      'Reset Slice Canvas', resetSidePanels, { folderName: folderName });
+      'Reset Slice Canvas', resetSidePanels, {
+        folderName: folderName,
+        tooltip : {
+          description : "Put the slice panels back to their starting size, position and zoom.",
+        },
+      });
 
     // reset first
     resetSidePanels();
@@ -267,7 +296,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Crosshair ScanRAS', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "Scanner (T1 MRI) RAS coordinate"
+          tooltip : { description : "Scanner (T1 MRI) RAS coordinate" }
         })
       .onChange(v => {
 
@@ -291,7 +320,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Crosshair tkrRAS', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "FreeSurfer tk-registered surface RAS coordinate"
+          tooltip : { description : "FreeSurfer tk-registered surface RAS coordinate" }
         })
       .onChange(v => {
 
@@ -310,7 +339,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Affine MNI152', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "MNI152 coordinate with affine transform (coarse estimate)"
+          tooltip : { description : "MNI152 coordinate with affine transform (coarse estimate)" }
         })
       .onChange(v => {
 
@@ -486,7 +515,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     };
 
     // show electrodes trimmed
-    this.gui.addController("Frustum", { min : -1, max : 1 }, { folderName : folderName, type : "interval" })
+    this.gui.addController("Frustum", { min : -1, max : 1 }, {
+      folderName : folderName, type : "interval",
+      tooltip : {
+        description : "How far in front of and behind each slice the slice panels show contacts " +
+          "and other objects.",
+      },
+    })
       .min(-15).max(15).step(0.1)
       .onChange(v => {
         if ( !v ) { return; }

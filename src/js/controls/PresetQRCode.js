@@ -3,7 +3,9 @@ import { RAVELogo } from '../core/RAVELogo.js'
 
 function registerPresetQRCode( ViewerControlCenter ) {
   ViewerControlCenter.prototype.addPreset_qrcode = function(){
-    const qrctrl = this.gui.addController('QR Code', () => {});
+    const qrctrl = this.gui.addController('QR Code', () => {}, {
+      tooltip : { description : "Scan the code to open this viewer on another device." },
+    });
     const $qrWrapper = document.createElement("div");
     $qrWrapper.style.width = "100%";
     const $qrA = document.createElement("a");
