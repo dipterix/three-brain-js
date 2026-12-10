@@ -182,7 +182,7 @@ class ViewerControlCenter extends EventDispatcher {
 
     // other keyboard events
 
-    // `.`/`,` focus the next/previous contact; with ⇧ (`>`/`<`) they also move the
+    // `.`/`,` focus the next/previous contact; with Shift (`>`/`<`) they also move the
     // crosshair onto it and center the slices there, as a right-click does
     const focusContact = ( event, object, intersectPoint = null ) => {
       if( event.shiftKey ) {
@@ -192,7 +192,7 @@ class ViewerControlCenter extends EventDispatcher {
       }
     };
 
-    // `.` (or `⇧>`) goes to the next contact
+    // `.` (or `Shift+>`) goes to the next contact
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_ELECTRODES_NEXT,
       ctrlKey   : false,
@@ -269,7 +269,7 @@ class ViewerControlCenter extends EventDispatcher {
       }
     })
 
-    // `,` (or `⇧<`) goes to the previous contact
+    // `,` (or `Shift+<`) goes to the previous contact
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_ELECTRODES_PREV,
       ctrlKey   : false,
@@ -382,7 +382,7 @@ class ViewerControlCenter extends EventDispatcher {
         key        : CONSTANTS.TOOLTIPS.KEY_USE_RULER,
         name       : 'Ruler (hold R and click)',
         folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
-        title      : '⇧R resets the ruler; press R twice quickly to undo the last point',
+        title      : 'Shift+R resets the ruler; press R twice quickly to undo the last point',
       },
       callback  : [
         ( event ) => {

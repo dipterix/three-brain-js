@@ -43,7 +43,7 @@ class Cheatsheet {
     this.$title = document.createElement('span');
     const $close = document.createElement('button');
     $close.type = 'button';
-    $close.innerText = '×';
+    $close.innerText = '\u00d7';
     $close.setAttribute( 'aria-label', 'Close' );
     $header.append( this.$title, $close );
 

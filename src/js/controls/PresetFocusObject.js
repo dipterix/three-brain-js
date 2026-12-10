@@ -1,6 +1,6 @@
 import { CONSTANTS } from '../core/constants.js';
 
-// Order matters: `⇧F` steps through these, and the strings are the R-facing
+// Order matters: `Shift+F` steps through these, and the strings are the R-facing
 // controller values, so they must stay stable.
 const FOCUS_OBJECT_TYPES = [ 'all', 'surface mesh', '2D slice', '3D voxel', 'streamline' ];
 
@@ -78,7 +78,7 @@ function registerPresetFocusObject( ViewerControlCenter ){
       ]
     });
 
-    // `⇧F` cycles the type
+    // `Shift+F` cycles the type
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_FOCUS_TYPE,
       shiftKey  : true,
@@ -86,12 +86,12 @@ function registerPresetFocusObject( ViewerControlCenter ){
       altKey    : false,
       metaKey   : false,
       metaIsCtrl: false,
-      // the key text `f/⇧F` also covers the hold-`F` binding above
+      // the key text `f/Shift+F` also covers the hold-`F` binding above
       tooltip   : {
         key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE,
         name       : 'Focus Object Type',
         folderName : folderName,
-        title      : 'Hold F and click to focus an object of this type; ⇧F cycles the type',
+        title      : 'Hold F and click to focus an object of this type; \u21e7F cycles the type',
       },
       callback  : () => {
         const current = FOCUS_OBJECT_TYPES.indexOf( controller.getValue() );

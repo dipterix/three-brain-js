@@ -547,7 +547,7 @@ function registerPresetSurface( ViewerControlCenter ){
       .min( -1 ).max( 1 )
       .onChange( updateSurfaceColorRange );
 
-    // Resets the color range to the symmetric range `±max|v|` of the selected
+    // Resets the color range to the symmetric range `[-max|v|, max|v|]` of the selected
     // data, shared by both hemispheres; non-continuous data leave the range to
     // the surfaces.
     const resetSurfaceColorRange = ( dataName ) => {

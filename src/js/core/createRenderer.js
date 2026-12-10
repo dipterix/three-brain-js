@@ -125,7 +125,7 @@ class RendererInterface {
   /**
    * Points the renderer at this canvas. A renderer draws into whichever canvas
    * target it is pointed at, so every interface must claim its own before it
-   * draws — the main view included, or the side views would leave the renderer
+   * draws, the main view included, or the side views would leave the renderer
    * aimed at one of theirs. With a renderer to itself there is only ever one
    * target, so this does nothing.
    */

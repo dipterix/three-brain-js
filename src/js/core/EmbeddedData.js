@@ -5,7 +5,7 @@
  * worker, are base64'd into `<script type='text/plain' data-for='#<key>'>`
  * blocks, split into partitions so no single text node gets unwieldy. A page
  * like that is usually opened from disk, where its origin is opaque and nothing
- * can be fetched — so `#`-prefixed "URLs" are read from the document instead.
+ * can be fetched, so `#`-prefixed "URLs" are read from the document instead.
  *
  * Nothing here assumes a document: both bundles import this module, and the
  * worker bundle has no DOM.

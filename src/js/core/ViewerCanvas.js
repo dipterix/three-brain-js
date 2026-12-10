@@ -3397,7 +3397,7 @@ class ViewerCanvas extends ThrottledEventDispatcher {
         ],
       });
 
-      // group_data: Object { template_subject: "cvs_avg35_inMNI152", surface_type: "pial", subject_code: "mni152_c", … }
+      // group_data: Object { template_subject: "cvs_avg35_inMNI152", surface_type: "pial", subject_code: "mni152_c", ... }
     }
   }
 
