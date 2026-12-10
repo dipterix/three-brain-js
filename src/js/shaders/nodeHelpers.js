@@ -71,8 +71,8 @@ const OUTPUT_COLOR_SPACE = 'OutputColorSpace';
  * The GLSL shaders computed some colors on display values: raw shaders skip
  * color management, and patched ones ran after three's color-space conversion.
  * r185 renders in linear and converts in a final pass, so compute those colors
- * on `toDisplayColor( … )` and hand the result back through
- * `fromDisplayColor( … )`. Both take and return a `vec4`.
+ * on `toDisplayColor( ... )` and hand the result back through
+ * `fromDisplayColor( ... )`. Both take and return a `vec4`.
  */
 const toDisplayColor = ( color ) => workingToColorSpace( color, OUTPUT_COLOR_SPACE );
 const fromDisplayColor = ( color ) => colorSpaceToWorking( color, OUTPUT_COLOR_SPACE );
@@ -97,7 +97,7 @@ const nearPlaneOrigin = /*@__PURE__*/ Fn( ( builder ) => {
 /**
  * The fragment's rasterized depth, as GLSL's `gl_FragCoord.z`. TSL's `depth`
  * recomputes it from the view position instead, and three's builders only
- * expose the fragment coordinate as `….xy`, so this swaps the swizzle. It falls
+ * expose the fragment coordinate as `(...).xy`, so this swaps the swizzle. It falls
  * back to `depth` if that ever changes. Fragment stage only.
  */
 const fragmentDepth = /*@__PURE__*/ Fn( ( builder ) => {

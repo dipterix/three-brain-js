@@ -149,6 +149,18 @@ function registerPresetElectrodes( ViewerControlCenter ){
       })
       .setValue(70);
 
+    // the insulation between a prototype's contacts; its lead past the last
+    // contact is drawn at most 0.4 and never more opaque than this
+    this.gui
+      .addController( 'Insulation Opacity', 0.78, { folderName : folderName } )
+      .min( 0 ).max( 1 ).decimals( 2 )
+      .onChange(( v ) => {
+        this.canvas.set_state( 'electrode_insulation_opacity', v );
+        this.broadcast();
+        this.canvas.needsUpdate = true;
+      })
+      .setValue( 0.78 );
+
     this.canvas.set_state("outline_state", "auto");
     const outlineOptions = ["auto", "on", "active only", "off"];
     const controllerElectrodeOutline = this.gui.addController( 'Outlines', "auto",
@@ -256,7 +268,7 @@ function registerPresetElectrodes( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
-      // also covers the ⇧` rewind binding below
+      // also covers the Shift+` rewind binding below
       tooltip   : {
         key        : CONSTANTS.TOOLTIPS.KEY_SNAP_NEAREST_CLICKABLE,
         name       : 'Snap crosshair to nearest electrode / rewind',

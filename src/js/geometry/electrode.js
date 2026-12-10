@@ -8,7 +8,7 @@ import {
 } from 'three';
 // import { addColorCoat } from '../shaders/addColorCoat.js';
 import {
-  ElectrodeBasicMaterial, ElectrodePhysicalMaterial
+  ElectrodeBasicMaterial, ElectrodePhysicalMaterial, INSULATION_SEE_THROUGH
 } from '../shaders/ElectrodeMaterial.js';
 import { Sprite2, TextTexture } from '../ext/text_sprite.js';
 import { asArray } from '../utility/asArray.js';
@@ -1061,7 +1061,7 @@ class Electrode extends AbstractThreeBrainObject {
     const electrodeLabelState = this._canvas.state_data.get("electrode_label");
     if( typeof electrodeLabelState === "object" && electrodeLabelState ) {
       this.setLabelScale( electrodeLabelState.scale || 1.5 );
-      // Sync label content (display type) only — visibility is intentionally
+      // Sync label content (display type) only - visibility is intentionally
       // NOT auto-applied here so newly-loaded electrodes retain the
       // pre-existing behavior of starting hidden until updateElectrodeText
       // is invoked explicitly.
@@ -1571,6 +1571,7 @@ class Electrode extends AbstractThreeBrainObject {
     // 4.1 Update prototype cutoff length
     let cutoffLen = this._canvas.get_state( 'electrode_prototype_length_cutoff', 0 );
     this._material.setMaxRenderLength( cutoffLen );
+    this._material.setInsulationOpacity( this._canvas.get_state( 'electrode_insulation_opacity', 0.78 ) );
 
     // 4.2 set visibility
     const vis = this._canvas.get_state( 'electrode_visibility', 'all visible');
@@ -1693,6 +1694,9 @@ class Electrode extends AbstractThreeBrainObject {
         const textureWidth = params.textureWidth;
         const textureHeight = params.textureHeight;
         const colorArray = this._dataTexture.image.data;
+        // insulation; contacts and markers below are written at alpha 255. The
+        // shader tells them apart by that alpha and draws the insulation at
+        // `Insulation Opacity` (`ElectrodeMaterial`)
         colorArray.fill(200);
 
         const values = this.state.displayValues;
@@ -1882,7 +1886,12 @@ class Electrode extends AbstractThreeBrainObject {
     // camera reached the frustum, so the neurological and the radiographic
     // (turned camera) views would show different contacts
     const side = isMainRenderer ? FrontSide : DoubleSide;
-    this.object.material.side = side;
+    // Below `INSULATION_SEE_THROUGH`, a shaft with insulation (one drawn
+    // through its data texture) shows its far side through the near one in
+    // the main view too; the shader mixes that side half-way to gray
+    const seeThrough = this._dataTexture &&
+      this._canvas.get_state( 'electrode_insulation_opacity', 0.78 ) < INSULATION_SEE_THROUGH;
+    this.object.material.side = seeThrough ? DoubleSide : side;
     if( this.instancedObjects ) {
       this.instancedObjects.material.side = side;
     }
