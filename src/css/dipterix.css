@@ -315,8 +315,8 @@
 .threejs-control .threejs-control-search-results {
   position: absolute;
   top: 100%;
-  left: var(--cnt-hp, 4px);
-  right: var(--cnt-hp, 4px);
+  left: 0;
+  right: 0;
   z-index: 2;
   box-sizing: border-box;
   margin-top: var(--cnt-usp, 4px);
@@ -325,6 +325,7 @@
   overflow-y: auto;
   background-color: var(--tp-base-background-color);
   border-radius: var(--tp-blade-border-radius, 2px);
+  border: 1px solid var(--tp-blade-foreground-color);
   box-shadow: 0 2px 4px var(--tp-base-shadow-color);
 }
 /* a match: its name, and its description under it. The active match, the one
