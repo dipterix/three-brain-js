@@ -98,10 +98,28 @@ class EnhancedGUI {
       /^(INPUT|SELECT|TEXTAREA)$/.test( active.tagName );
   }
 
+  /**
+   * The panel's box that has the keyboard focus, if any: the box of a text,
+   * number, color or range row, or the search box. Unlike the other widgets it
+   * keeps the focus when the pointer leaves the panel (see `blurAll`), so typing
+   * goes on; a click anywhere else takes it away (`MouseKeyboard`), and keys
+   * typed into it are never shortcuts.
+   */
+  get focusedTextBox() {
+    const active = document.activeElement;
+    if( active && this.domElement.contains( active ) &&
+        active.matches( 'input[type="text"], textarea' ) ) {
+      return active;
+    }
+    return undefined;
+  }
+
   blurAll() {
     const active = document.activeElement;
-    // a <select> cannot be blurred here, or its option list will not appear
-    if( active && active.tagName !== 'SELECT' && this.domElement.contains( active ) ) {
+    // a <select> cannot be blurred here, or its option list will not appear;
+    // a text box keeps the focus (see `focusedTextBox`)
+    if( active && active.tagName !== 'SELECT' && this.domElement.contains( active ) &&
+        !this.focusedTextBox ) {
       active.blur();
     }
   }

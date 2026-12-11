@@ -108,6 +108,8 @@ class MouseKeyboard extends ThrottledEventDispatcher {
 
     document.addEventListener( 'keydown', this._onKeydown, { capture : true } );
     document.addEventListener( 'keyup', this._onKeyup, { capture : true } );
+    // bubble phase, so it runs after the handlers that cancel a press
+    document.addEventListener( 'mousedown', this._onDocumentMouseDown );
 
   }
 
@@ -132,6 +134,7 @@ class MouseKeyboard extends ThrottledEventDispatcher {
 
     document.removeEventListener( 'keydown', this._onKeydown );
     document.removeEventListener( 'keyup', this._onKeyup );
+    document.removeEventListener( 'mousedown', this._onDocumentMouseDown );
 
     this.mouseLocation = MouseKeyboard.OFF_VIEWER;
   }
@@ -204,6 +207,18 @@ class MouseKeyboard extends ThrottledEventDispatcher {
       muffled   : true
     });
   }
+  // A text box in the panel keeps the focus when the pointer leaves the panel
+  // (`EnhancedGUI.focusedTextBox`), so a press anywhere else is what ends the
+  // typing. The browser moves the focus on a press by itself unless a handler
+  // cancels the `mousedown`, as the slice panels do (`SideCanvas`); then it is
+  // done here, in the bubble phase, after those handlers. The search list
+  // cancels `pointerdown` instead, which fires no `mousedown`: a click on a match
+  // keeps the box focused
+  _onDocumentMouseDown = ( event ) => {
+    if( !event.defaultPrevented ) { return; }
+    const textBox = this._app.controllerGUI?.focusedTextBox;
+    if( textBox && textBox !== event.target ) { textBox.blur(); }
+  }
   _onKeydown = ( event ) => {
     // keyCode is deprecated, but I found no better substitution
     if( event.isComposing || event.keyCode === 229 || this.mouseLocation === MouseKeyboard.OFF_VIEWER ) { return; }
@@ -212,8 +227,10 @@ class MouseKeyboard extends ThrottledEventDispatcher {
         return;
       }
     }
-    // Typing into a text box over the viewer (the bookmark name, in a dialog
-    // outside the panel) is not a shortcut
+    // Typing into a text box is not a shortcut, wherever the pointer is: a box
+    // in the panel keeps the focus after the pointer leaves the panel (see
+    // `EnhancedGUI.focusedTextBox`), and the bookmark name sits in a dialog
+    // outside the panel
     if( event.target?.matches?.( 'input[type="text"], textarea' ) ) {
       return;
     }
