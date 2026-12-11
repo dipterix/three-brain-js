@@ -6,6 +6,7 @@ import { makeDraggable } from '../utils/draggable.js';
 import { makeResizable } from '../utils/resizable.js';
 
 const tmpVec3 = new Vector3();
+const tmpVec3Alt = new Vector3();
 const tmpQuaternion = new Quaternion();
 const tmpMat4 = new Matrix4();
 
@@ -269,6 +270,8 @@ class SideCanvas {
 
       // swaps near and far; updates the projection
       this._updateRenderThreshold();
+      // the window is measured along the screen axes, which just turned
+      this.zoom();
 
       this.headerTextNeedsUpdate = true;
     }
@@ -539,19 +542,53 @@ class SideCanvas {
 
     const halfMarginWidth = (view.fullWidth - view.width) / 2.0;
     const halfMarginHeight = (view.fullHeight - view.height) / 2.0;
-    const centerOffsetHoriz = view.offsetX - halfMarginWidth;
-    const centerOffsetVerti = view.offsetY - halfMarginHeight;
+    // the window before the move: moving the crosshair below re-zooms a panel
+    // at zoom 1 (`_onSetSliceCrosshair`), this one included
+    const offsetX = view.offsetX,
+          offsetY = view.offsetY;
+    const centerOffsetHoriz = offsetX - halfMarginWidth;
+    const centerOffsetVerti = offsetY - halfMarginHeight;
 
-    // the new crosshair in mm right of (x) and above (y) the current one on
-    // screen, then along this camera's screen axes (turned in radiographic view)
-    tmpVec3.set( centerOffsetHoriz + depthX, depthY - centerOffsetVerti, 0 )
-      .applyQuaternion( this.camera.quaternion );
+    // Shift: the crosshair stays, and the image moves to put it under the pointer
+    let newOffsetX = halfMarginWidth - depthX,
+        newOffsetY = halfMarginHeight + depthY;
+
+    // update slice depths
+    if( updateMainCamera ) {
+      const crosshair = this.mainCanvas._crosshairPosition;
+      tmpVec3Alt.copy( crosshair );
+
+      // the new crosshair in mm right of (x) and above (y) the current one on
+      // screen, then along this camera's screen axes (turned in radiographic view)
+      tmpVec3.set( centerOffsetHoriz + depthX, depthY - centerOffsetVerti, 0 )
+        .applyQuaternion( this.camera.quaternion )
+        .applyQuaternion( this.mainCanvas.crosshairGroup.quaternion )
+        .add( crosshair );
+
+      this.mainCanvas.setSliceCrosshair({
+        x : tmpVec3.x,
+        y : tmpVec3.y,
+        z : tmpVec3.z,
+        immediate : false,
+        centerCrosshair : centerCanvas
+      });
+
+      // The camera rides on the crosshair, so moving the window back by as far
+      // as the crosshair went keeps the image still. Past the edge of the
+      // 256 mm field that is less than the pointer moved: `setSliceCrosshair`
+      // stops the crosshair there
+      tmpVec3.subVectors( crosshair, tmpVec3Alt )
+        .applyQuaternion( tmpQuaternion.copy( this.mainCanvas.crosshairGroup.quaternion ).invert() )
+        .applyQuaternion( tmpQuaternion.copy( this.camera.quaternion ).invert() );
+      newOffsetX = offsetX - tmpVec3.x;
+      newOffsetY = offsetY + tmpVec3.y;
+    }
 
     this.camera.setViewOffset(
       view.fullWidth,
       view.fullHeight,
-      halfMarginWidth - depthX,
-      halfMarginHeight + depthY,
+      newOffsetX,
+      newOffsetY,
       view.width,
       view.height
     );
@@ -561,19 +598,6 @@ class SideCanvas {
 
     // const tmpVec32 = tmpVec3Alt.copy( tmpVec3 );
 
-    tmpVec3.applyQuaternion( this.mainCanvas.crosshairGroup.quaternion )
-      .add( this.mainCanvas._crosshairPosition );
-
-    // update slice depths
-    if( updateMainCamera ) {
-      this.mainCanvas.setSliceCrosshair({
-        x : tmpVec3.x,
-        y : tmpVec3.y,
-        z : tmpVec3.z,
-        immediate : false,
-        centerCrosshair : centerCanvas
-      });
-    }
     this.mainCanvas.needsUpdate = true;
   }
 
@@ -969,7 +993,11 @@ class SideCanvas {
 
     this.setFooter( event.detail.text ?? "" );
 
+    // The camera rides on the crosshair, so the window follows every move: at
+    // zoom 1 the whole field stays centered (see `zoom()`); a panel zoomed in
+    // re-centers when the move asks it to
     if(
+      this.zoomLevel === 1 ||
       event.detail.center === true ||
       (
         Array.isArray( event.detail.center ) &&

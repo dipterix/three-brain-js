@@ -389,6 +389,26 @@ class DataCube extends AbstractThreeBrainObject {
 
   pre_render({ target = CONSTANTS.RENDER_CANVAS.main } = {}){
 
+    // Only the depth of a plane follows the crosshair. Centered on it (the group
+    // rides in `crosshairGroup`), a plane's corners would land somewhere new on
+    // screen after every move, and the voxel lookup interpolated between them
+    // would shift with the GPU's sub-pixel snapping: nearest sampling then flips
+    // the pixels next to voxel boundaries, the whole slice when a panel draws
+    // one pixel per mm (zoom 1, 256 px or less) and every pixel center lies on a
+    // boundary. Centered on the foot of the world origin instead, each plane
+    // stays put within its slice (the float noise left at exact boundaries is
+    // settled in the lookup, see `toTextureCoordinates` in `SliceMaterial.js`).
+    // The main pass runs before the frame updates the world matrices, hence the
+    // update here
+    const parent = this.sliceXY.parent;
+    if( parent ) {
+      parent.updateWorldMatrix( true, false );
+      const origin = parent.worldToLocal( tmpVec3.set( 0, 0, 0 ) );
+      this.sliceXY.position.set( origin.x, origin.y, 0 );
+      this.sliceXZ.position.set( origin.x, 0, origin.z );
+      this.sliceYZ.position.set( 0, origin.y, origin.z );
+    }
+
     const sliceMode = this._canvas.get_state("sideCameraTrackMainCamera", "canonical");
     const crosshairQuaternion = this._canvas.crosshairGroup.quaternion;
     let megFilter = LinearFilter;
