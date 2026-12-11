@@ -12,6 +12,7 @@ import { requestAnimationFrame } from './requestAnimationFrame.js';
 import { CanvasFileLoader2 } from './DataLoaders.js';
 import { FileDataHandlerFactory } from '../formats/FileDataHandlerFactory.js';
 import { asyncLoaderAvailable, startWorker } from './Workers.js';
+import { ViewerDocument } from './ViewerDocument.js';
 
 // Misc
 import { RAVELogo } from './RAVELogo.js'
@@ -109,6 +110,9 @@ class ViewerApp extends ThrottledEventDispatcher {
     // data
     this.geoms = [];
     this.settings = {};
+    // the files dropped on this scene, kept so the viewer can be saved with
+    // them (see `ViewerDocument`)
+    this.viewerDocument = new ViewerDocument();
     this.demoStage = new DemoStage( this );
     this.transitions = [];
 
@@ -419,6 +423,8 @@ class ViewerApp extends ThrottledEventDispatcher {
 
   bootstrap( { bootstrapData, reset = false } ) {
     this.debug = this.debug || bootstrapData.debug;
+    // what the page started this scene from, which a saved viewer starts from
+    this.bootstrapData = bootstrapData;
 
     // read configurations
     const path = bootstrapData.settings.cache_folder + bootstrapData.data_filename;
@@ -547,6 +553,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     // clear canvas
     this.canvas.needsUpdate = false;
     this.canvas.clear_all();
+    this.viewerDocument.reset();
     if( this.controllerGUI ) {
       try { this.controllerGUI.dispose(); } catch (e) {}
       this.controllerGUI = undefined;
@@ -778,6 +785,19 @@ class ViewerApp extends ThrottledEventDispatcher {
           console.warn(e);
         }
       })( this );
+    }
+
+    // A saved viewer (`exportViewerHTML`): the files dropped on it, and how it
+    // looked, on top of the scene
+    if( this.settings.document ) {
+      this.setProgressBar({
+        progress : 95,
+        message : "Adding the saved files and views..."
+      });
+      await this.viewerDocument.applyTo( this, this.settings.document, {
+        isObsolete : () => _isObsolete( "Applying the viewer document" )
+      });
+      if( _isObsolete( "Applied the viewer document" ) ) { return; }
     }
 
     // Make sure it's hidden though progress will hide it
@@ -1157,6 +1177,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.controlCenter.addPreset_resetCamera();
     this.controlCenter.addPreset_copyViewerState();
     this.controlCenter.addPreset_bookmark();
+    this.controlCenter.addPreset_exportViewer();
     this.controlCenter.addPreset_focusObject();
     this.controlCenter.addPreset_remoteControl();
     // this.controlCenter.addPreset_recorder();
@@ -1396,6 +1417,9 @@ class ViewerApp extends ThrottledEventDispatcher {
   }
 
   async handleFileData ( data, filename, options = {} ) {
+    // the subject the handlers add to (read before the first `await`, as they
+    // do; `ViewerDocument.applyTo` relies on it)
+    const targetSubject = this.canvas.get_state( "target_subject" );
     const handlerNames = [];
     for(let handlerName in FileDataHandlerFactory ) {
       const clsDef = FileDataHandlerFactory[handlerName];
@@ -1422,6 +1446,15 @@ class ViewerApp extends ThrottledEventDispatcher {
         } else {
           console.warn(e)
         }
+      }
+    }
+
+    // A dropped file (`options.file`) is kept, so the viewer can be saved with it
+    if( options.file && handlerNames.length ) {
+      try {
+        await this.viewerDocument.recordDrop( options.file, filename, handlerNames, targetSubject );
+      } catch (e) {
+        console.warn( `Cannot keep a copy of ${ filename }; a saved viewer will not have it: ${ e?.message ?? e }` );
       }
     }
     return handlerNames;

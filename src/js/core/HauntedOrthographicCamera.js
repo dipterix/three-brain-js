@@ -22,6 +22,7 @@ class HauntedOrthographicCamera extends OrthographicCamera {
     this._stateTarget = new Vector3( 500, 0, 0 );
     this._stateUp = new Vector3( 500, 0, 0 );
     this._statePosition = new Vector3( 500, 0, 0 );
+    this._statePan = new Vector2();
 
     this.position.copy( this._originalPosition );
 		this.up.set(0,0,1);
@@ -167,7 +168,11 @@ class HauntedOrthographicCamera extends OrthographicCamera {
       //[-497.73726242493797, 53.59986825131752, -10.689109034020102]
       'position': this._statePosition.copy( this.position ),
 
-      'zoom' : this.zoom
+      'zoom' : this.zoom,
+
+      // the center of the view, off `target`: the trackball pans, and zooms
+      // toward the pointer, by sliding the frustum rather than the camera
+      'pan' : this._statePan.set( ( this.left + this.right ) / 2, ( this.top + this.bottom ) / 2 )
     });
   }
 
@@ -176,7 +181,7 @@ class HauntedOrthographicCamera extends OrthographicCamera {
    * turns its vectors into plain `{ x, y, z }` objects. The camera is aimed
    * last, once it has moved, so the view holds without a trackball update.
    */
-  setState({ target, up, position, zoom } = {}) {
+  setState({ target, up, position, zoom, pan } = {}) {
     if( up ) {
       this.up.copy( up );
     }
@@ -184,7 +189,22 @@ class HauntedOrthographicCamera extends OrthographicCamera {
       this.zoom = zoom;
     }
     if( position ) {
-      this.setPosition({ x : position.x, y : position.y, z : position.z, updateProjection : false });
+      // exactly where it was: a turn of the trackball keeps the distance to the
+      // target, which `setPosition` would change (to 500 from the origin), and
+      // the view would turn with it
+      if( typeof position.x === "number" ) { this.position.x = position.x; }
+      if( typeof position.y === "number" ) { this.position.y = position.y; }
+      if( typeof position.z === "number" ) { this.position.z = position.z; }
+      if( this.position.length() < 0.00001 ) { this.position.set( 0, 0, 500 ); }
+    }
+    if( pan && typeof pan.x === "number" && typeof pan.y === "number" ) {
+      // the frustum keeps its size, which follows the canvas
+      const halfWidth = ( this.right - this.left ) / 2,
+            halfHeight = ( this.top - this.bottom ) / 2;
+      this.left = pan.x - halfWidth;
+      this.right = pan.x + halfWidth;
+      this.top = pan.y + halfHeight;
+      this.bottom = pan.y - halfHeight;
     }
     // `lookAt` reads a plain object as three numbers
     this.lookAt( target ? this._stateTarget.copy( target ) : this.target );

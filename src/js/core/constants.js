@@ -210,6 +210,7 @@ CONSTANTS.FOLDERS = {
   'reset-main-camera'     : 'Default',
   'copy-viewer-state'     : 'Export Settings',
   'bookmark'              : 'Export Settings',
+  'export-viewer'         : 'Export Settings',
   'main-camera-position'  : 'Default',
   'toggle-helpper'        : 'Default',
   'focus-object'          : 'Default',

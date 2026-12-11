@@ -7,9 +7,6 @@ import { copyToClipboard } from '../utils/copyToClipboard.js';
 // if they want it, as a browser bookmark. Clicking the bookmark on any
 // threeBrain page applies them again (see `ControllerBookmarkPlugin`).
 
-// panel rows that run an action rather than hold a setting
-const NOT_SETTINGS = [ "Paste to Set State", "Record" ];
-
 // Settings of one subject, place or moment: listed when they changed, but not
 // ticked, since a bookmark is mostly meant for any subject
 const UNTICKED = [
@@ -49,17 +46,11 @@ function registerPresetBookmark( ViewerControlCenter ) {
   ViewerControlCenter.prototype.addPreset_bookmark = function() {
     const folderName = CONSTANTS.FOLDERS[ 'bookmark' ];
 
-    // the controllers a bookmark can hold
-    const settingControllers = () => this.gui.controllersRecursive().filter(( c ) => {
-      return !c._isFunction && !c._isGraph && !c._localOnly && !c._disabled &&
-        !NOT_SETTINGS.includes( c._name );
-    });
-
     // Values once the viewer finished loading, R's `controllers` and
     // `custom_javascript` included: the dialog ticks what changed since
     const loaded = {};
     this._onBookmarkBaseline = () => {
-      settingControllers().forEach(( c ) => {
+      this.settingControllers().forEach(( c ) => {
         loaded[ c._name ] = JSON.stringify( c.save() );
       });
     };
@@ -202,7 +193,7 @@ function registerPresetBookmark( ViewerControlCenter ) {
       groups.get( "Default" ).push({ element : $camera });
 
       let anyChanged = false;
-      shown = settingControllers().filter(( c ) => {
+      shown = this.settingControllers().filter(( c ) => {
         const changed = isChanged( c );
         anyChanged = anyChanged || changed;
         return changed || showAll;
@@ -265,7 +256,7 @@ function registerPresetBookmark( ViewerControlCenter ) {
 
     this.gui.addController( "Bookmark Settings", () => {
       ticked.clear();
-      settingControllers().forEach(( c ) => {
+      this.settingControllers().forEach(( c ) => {
         ticked.set( c._name, isChanged( c ) && !UNTICKED.includes( c._name ) );
       });
       showAll = false;

@@ -845,7 +845,8 @@ class ViewerDriver {
     } catch (e) {
       throw new DriverError( "bad_value", `Cannot read ${ name }: ${ e?.message ?? e }` );
     }
-    const handlers = await this.app.handleFileData( data, name, {} );
+    // with the file, so the viewer keeps it as it keeps a dropped one
+    const handlers = await this.app.handleFileData( data, name, { file } );
     if( handlers.length === 0 ) {
       throw new DriverError( "bad_value", `Nothing in the viewer could add ${ name }; drop_file takes ${ DROP_FORMATS }` );
     }

@@ -77,6 +77,9 @@ import { registerPresetFocusObject } from '../controls/PresetFocusObject.js';
 // Bookmark the settings someone changed
 import { registerPresetBookmark } from '../controls/PresetBookmark.js';
 
+// Save the whole viewer as one HTML file
+import { registerPresetExportViewer } from '../controls/PresetExportViewer.js';
+
 // Search the control panel rows (a box under the logo)
 import { registerPresetControllerSearch } from '../controls/PresetControllerSearch.js';
 
@@ -91,6 +94,9 @@ const keyUpEvent = { type : "viewerApp.keyboad.keyup" };
 const animationFrameUpdateEvent = { type : "viewerApp.animationFrame.update" };
 
 const tmpVec3 = new Vector3();
+
+// panel rows that run an action rather than hold a setting
+const NOT_SETTINGS = [ "Paste to Set State", "Record" ];
 
 const continuousLookUpTables = {};
 const discreteLookUpTables = {};
@@ -994,6 +1000,15 @@ class ViewerControlCenter extends EventDispatcher {
     });
   }
 
+  // The rows that hold a setting, which a bookmark or a saved viewer keeps:
+  // not buttons, graphs, disabled rows, or rows that belong to this page only
+  settingControllers() {
+    return this.gui.controllersRecursive().filter(( c ) => {
+      return !c._isFunction && !c._isGraph && !c._localOnly && !c._disabled &&
+        !NOT_SETTINGS.includes( c._name );
+    });
+  }
+
   getControllerData ({ saveToClipboard = false } = {}) {
     const data = {
       isThreeBrainControllerData : true,
@@ -1384,6 +1399,7 @@ ViewerControlCenter = registerPresetRemoteControl( ViewerControlCenter );
 ViewerControlCenter = registerPresetHiddenFeatures( ViewerControlCenter );
 ViewerControlCenter = registerPresetFocusObject( ViewerControlCenter );
 ViewerControlCenter = registerPresetBookmark( ViewerControlCenter );
+ViewerControlCenter = registerPresetExportViewer( ViewerControlCenter );
 ViewerControlCenter = registerPresetControllerSearch( ViewerControlCenter );
 
 export { ViewerControlCenter };

@@ -64,7 +64,8 @@ function registerDragNDropFile( ViewerControlCenter ){
         try {
           console.debug(`Loading file ${ file.name }`);
           const data = await this.canvas.fileLoader.loadFromResponse( file );
-          await this.app.handleFileData( data, file.name, {} );
+          // with the file, so the viewer keeps it (see `ViewerDocument`)
+          await this.app.handleFileData( data, file.name, { file } );
         } catch (e) {
           // catches loadFromResponse errors
           console.error(e);
@@ -93,6 +94,10 @@ function registerDragNDropFile( ViewerControlCenter ){
       "Clear Uploaded Surfaces",
       () => {
         this.dispatchEvent( clearAllSurfaceEvent );
+        // the handlers that listen to `clearAllSurfaceEvent`
+        this.app.viewerDocument.clearLayers([
+          "SurfaceHandler", "SurfaceMeasurementHandler", "SurfaceAnnotationHandler",
+        ]);
         this.canvas.needsUpdate = true;
       },
       {
@@ -139,6 +144,7 @@ function registerDragNDropFile( ViewerControlCenter ){
       "Clear Uploaded Volumes",
       () => {
         this.dispatchEvent( clearAllVolumeEvent );
+        this.app.viewerDocument.clearLayers([ "VolumeHandler" ]);
         this.updateDataCube2Types();
         this.canvas.needsUpdate = true;
       },
@@ -186,6 +192,7 @@ function registerDragNDropFile( ViewerControlCenter ){
       "Clear Uploaded Streamlines",
       () => {
         this.dispatchEvent( clearAllTractEvent );
+        this.app.viewerDocument.clearLayers([ "StreamlineHandler" ]);
         this.canvas.needsUpdate = true;
       },
       {
