@@ -478,6 +478,9 @@ class SideCanvas {
     this.mainCanvas.$el.removeEventListener(
       "viewerApp.canvas.setSliceCrosshair",
       this._onSetSliceCrosshair );
+    this.mainCanvas.$el.removeEventListener(
+      "viewerApp.subject.changed",
+      this._onSubjectChanged );
 
     if( this.rendererInterface ) {
       this.rendererInterface.dispose();
@@ -800,6 +803,9 @@ class SideCanvas {
     this.mainCanvas.$el.addEventListener(
       "viewerApp.canvas.setSliceCrosshair",
       this._onSetSliceCrosshair );
+    this.mainCanvas.$el.addEventListener(
+      "viewerApp.subject.changed",
+      this._onSubjectChanged );
   }
 
   _onResetClicked = () => {
@@ -978,6 +984,12 @@ class SideCanvas {
         text : crosshairText,
         center: centerCrosshair
       },*/
+  }
+
+  // `switch_subject` changes the volume (`Voxel Type`) and the MRI slices the
+  // footer reads, without moving the crosshair
+  _onSubjectChanged = () => {
+    this.setFooter( this.mainCanvas.getCrosshairText() );
   }
 
 }

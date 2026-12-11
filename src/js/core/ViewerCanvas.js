@@ -1635,28 +1635,32 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.crosshairCompass.position.copy( this._crosshairPosition );
     this.crossArrowHelper.position.copy( this._crosshairPosition );
 
-    // Calculate datacube2 crosshair label/values
-    // get active datacube2
-    let crosshairText = "";
-    const datacube2Instance = this.get_state( "activeDataCube2Instance" )
-    if( datacube2Instance && datacube2Instance.isDataCube2 ) {
-      crosshairText = datacube2Instance.getCrosshairValue( this._crosshairPosition );
-    }
-
-    // this.sideCanvasList.coronal.setFooter( crosshairText );
-    // this.sideCanvasList.axial.setFooter( crosshairText );
-    // this.sideCanvasList.sagittal.setFooter( crosshairText );
-
     this.dispatch({
       type : "viewerApp.canvas.setSliceCrosshair",
       data : {
         x : x, y : y, z : z,
         center: centerCrosshair,
-        text: crosshairText
+        text: this.getCrosshairText()
       },
       immediate : true
     });
     this.needsUpdate = true;
+  }
+
+  /**
+   * The slice panels' footer: the value at the crosshair of the volume
+   * selected in `Voxel Type`, or, with none selected, of the MRI slices.
+   */
+  getCrosshairText() {
+    const volume = this.get_state( "activeDataCube2Instance" );
+    if( volume && volume.isDataCube2 ) {
+      return volume.getCrosshairValue( this._crosshairPosition );
+    }
+    const slices = this.get_state( "activeSliceInstance" );
+    if( slices && slices.isDataCube ) {
+      return slices.getCrosshairValue( this._crosshairPosition );
+    }
+    return "";
   }
 
   rewindCrosshair({ centerCrosshair = true } = {}) {
