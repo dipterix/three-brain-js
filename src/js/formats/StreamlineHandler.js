@@ -2,8 +2,8 @@ import { CONSTANTS } from '../core/constants.js';
 import { FileDataHandler } from './FileDataHandler.js';
 import { gen_streamline } from '../geometry/streamline.js';
 import { ensureObjectColorSettings } from '../core/SharedSettings.js';
-import { normalizeImageName, getColorFromFilename } from '../utility/normalizeImageName.js';
-import { testColorString } from '../utility/color.js';
+import { normalizeImageName, getColorFromFilename } from '../utils/normalizeImageName.js';
+import { testColorString } from '../utils/color.js';
 
 class StreamlineHandler extends FileDataHandler {
 

@@ -1,6 +1,6 @@
 import { Vector3, Quaternion, SpriteMaterial, DoubleSide, Raycaster, ArrowHelper, Group } from 'three';
-import { vector3ToString } from '../utility/vector3ToString.js';
-import { getDataCube2 } from '../utility/getDataCube2.js';
+import { vector3ToString } from '../utils/vector3ToString.js';
+import { getDataCube2 } from '../utils/getDataCube2.js';
 import { CONSTANTS } from '../core/constants.js';
 import { is_electrode } from '../geometry/electrode.js';
 import { getThreeBrainInstance } from '../geometry/abstract.js';

@@ -1,4 +1,4 @@
-import { normalizeImageName, getColorFromFilename } from '../utility/normalizeImageName.js';
+import { normalizeImageName, getColorFromFilename } from '../utils/normalizeImageName.js';
 const SHARED_SETTINGS = {};
 
 // ------- Color maps for objects -------------------------------------

@@ -1,7 +1,7 @@
 import { CONSTANTS } from '../core/constants.js';
 import { Cheatsheet } from '../core/Cheatsheet.js';
 import { ControllerBookmarkPlugin } from '../plugins/ControllerBookmarkPlugin.js';
-import { copyToClipboard } from '../utility/copyToClipboard.js';
+import { copyToClipboard } from '../utils/copyToClipboard.js';
 
 // "Bookmark Settings": saves the settings someone changed, and the camera view
 // if they want it, as a browser bookmark. Clicking the bookmark on any

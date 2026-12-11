@@ -7,7 +7,7 @@ import {
 import { addColorCoat } from '../shaders/addColorCoat.js';
 import { Sprite2, TextTexture } from '../ext/text_sprite.js';
 import { to_array, get_or_default, remove_comments } from '../utils.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { CONSTANTS } from '../core/constants.js';
 import { projectOntoMesh } from '../Math/projectOntoMesh.js';
 

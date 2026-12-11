@@ -1,6 +1,6 @@
 import { Vector3, Matrix4, Color } from 'three';
-import { asArray } from '../utility/asArray.js';
-import { asColor } from '../utility/color.js';
+import { asArray } from '../utils/asArray.js';
+import { asColor } from '../utils/color.js';
 import { getThreeBrainInstance } from '../geometry/abstract.js';
 import { is_electrode } from '../geometry/electrode.js';
 import { TextDecor } from '../geometry/textdecor.js';

@@ -1,7 +1,7 @@
 import { Timer } from 'three';
 import { ThrottledEventDispatcher } from './ThrottledEventDispatcher.js';
 import { Stopwatch } from './Stopwatch.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { EnhancedGUI } from './EnhancedGUI.js';
 import { ViewerControlCenter } from './ViewerControlCenter.js';
 import { ViewerCanvas } from './ViewerCanvas.js';

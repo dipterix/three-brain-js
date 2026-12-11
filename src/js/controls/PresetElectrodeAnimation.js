@@ -1,8 +1,8 @@
 import { get_or_default } from '../utils.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { CONSTANTS } from '../core/constants.js';
 import { set_visibility } from '../utils.js';
-import { testColorString } from '../utility/color.js';
+import { testColorString } from '../utils/color.js';
 
 // 15. animation, play/pause, speed, clips...
 

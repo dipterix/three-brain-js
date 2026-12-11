@@ -12,8 +12,8 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { StreamlineMaterial } from '../shaders/StreamlineMaterial.js';
 import { Line2 }from 'three/addons/lines/Line2.js';
 import { LineMaterial }from '../shaders/LineMaterial.js';
-import { mulberry32 } from '../utility/mulberry32.js'
-import { formatDataValue } from '../utility/formatDataValue.js';
+import { mulberry32 } from '../utils/mulberry32.js'
+import { formatDataValue } from '../utils/formatDataValue.js';
 import { computeStreamlineToTargets, makeSinglePointTree } from '../Math/computeStreamlineToTargets.js';
 import { simplifyStreamlines } from '../Math/simplifyStreamlines.js';
 import { startWorker, stopWorker } from '../core/Workers.js';

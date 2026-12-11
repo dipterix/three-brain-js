@@ -19,7 +19,7 @@ import { buildFlatKDTree } from '../Math/computeStreamlineToTargets.js'
 import { computeGradientsFromRGBA } from '../Math/computeVolumeGradients.js';
 import { getAnatomicalLabelFromPosition } from '../Math/getAnatomicalLabelFromPosition.js';
 import { raycastVoxelVolume } from '../Math/raycast_volume2.js';
-import { formatDataValue } from '../utility/formatDataValue.js';
+import { formatDataValue } from '../utils/formatDataValue.js';
 
 const tmpVec3 = new Vector3();
 const tmpMat4 = new Matrix4();

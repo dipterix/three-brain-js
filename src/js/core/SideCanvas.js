@@ -2,8 +2,8 @@ import { CONSTANTS } from './constants.js';
 import { Vector3, Matrix4, OrthographicCamera, DirectionalLight, Quaternion } from 'three';
 import { createSideRendererInterface } from './createRenderer.js';
 import { get_element_size } from '../utils.js';
-import { makeDraggable } from '../utility/draggable.js';
-import { makeResizable } from '../utility/resizable.js';
+import { makeDraggable } from '../utils/draggable.js';
+import { makeResizable } from '../utils/resizable.js';
 
 const tmpVec3 = new Vector3();
 const tmpQuaternion = new Quaternion();

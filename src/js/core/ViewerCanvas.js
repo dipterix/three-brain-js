@@ -33,9 +33,9 @@ import { RulerHelper } from '../geometry/RulerHelper.js';
 import { SpriteMarker } from '../geometry/SpriteMarker.js';
 
 // Utility
-import { asArray } from '../utility/asArray.js';
-import { asColor, invertColor, colorLuma } from '../utility/color.js';
-import { extractLink } from '../utility/extractLink.js';
+import { asArray } from '../utils/asArray.js';
+import { asColor, invertColor, colorLuma } from '../utils/color.js';
+import { extractLink } from '../utils/extractLink.js';
 import { get_or_default, as_Matrix4, set_visibility, set_display_mode } from '../utils.js';
 
 import { getThreeBrainInstance } from '../geometry/abstract.js';

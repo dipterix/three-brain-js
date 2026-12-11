@@ -11,8 +11,8 @@ import {
   ElectrodeBasicMaterial, ElectrodePhysicalMaterial, INSULATION_SEE_THROUGH
 } from '../shaders/ElectrodeMaterial.js';
 import { Sprite2, TextTexture } from '../ext/text_sprite.js';
-import { asArray } from '../utility/asArray.js';
-import { testColorString } from '../utility/color.js';
+import { asArray } from '../utils/asArray.js';
+import { testColorString } from '../utils/color.js';
 import { pointPositionByDistances, registerRigidPoints, registerRigidPoints2 } from '../Math/svd.js';
 import { CONSTANTS } from '../core/constants.js';
 

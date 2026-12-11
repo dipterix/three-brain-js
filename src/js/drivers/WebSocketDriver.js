@@ -1,4 +1,4 @@
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { ViewerDriver, DriverError, INPUTS } from './ViewerDriver.js';
 
 /**

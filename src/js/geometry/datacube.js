@@ -6,7 +6,7 @@ import { GLSL3, Object3D, LineBasicMaterial, BufferGeometry, Data3DTexture, RedF
          UnsignedByteType, RawShaderMaterial, Vector3, DoubleSide, UniformsUtils,
          PlaneGeometry, Mesh, LineSegments, FloatType, Color } from 'three';
 import { SliceMaterial } from '../shaders/SliceMaterial.js';
-import { formatDataValue } from '../utility/formatDataValue.js';
+import { formatDataValue } from '../utils/formatDataValue.js';
 
 
 /* WebGL doesn't take transparency into consideration when calculating depth

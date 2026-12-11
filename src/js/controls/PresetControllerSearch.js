@@ -1,4 +1,4 @@
-import { matchWordStarts } from '../utility/matchWordStarts.js';
+import { matchWordStarts } from '../utils/matchWordStarts.js';
 
 // "Search controls": a text box under the logo that lists the control panel
 // rows whose name, or else whose description, matches what is typed: the starts

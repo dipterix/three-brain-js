@@ -1,5 +1,5 @@
 import { CONSTANTS } from '../core/constants.js';
-import { extractFilesFromDropEvent } from '../utility/extractFiles.js'
+import { extractFilesFromDropEvent } from '../utils/extractFiles.js'
 
 // 13. electrode visibility, highlight, groups
 // 14. electrode mapping
