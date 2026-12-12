@@ -33,6 +33,10 @@ const WORKER_KEY = "#threebrain-worker.js";
 // bytes per base64 piece of a file inline in JSON: a multiple of 3, so the
 // pieces join into one base64 string
 const JSON_CHUNK = 49152;
+// bytes of a file the HTML export holds at a time (128 blocks), and the JSON
+// export (128 pieces, still a multiple of 3)
+const WINDOW_SIZE = 128 * PARTITION_SIZE;
+const JSON_WINDOW = 128 * JSON_CHUNK;
 
 /**
  * The viewer's document, with the bytes that go with it: the scene files the
@@ -54,6 +58,23 @@ async function collectViewerDocument( app, { onProgress = () => {}, worker = tru
     throw new Error( "the viewer has no scene to save yet" );
   }
   const cacheFolder = bootstrapData.settings.cache_folder ?? "";
+
+  // ---- The dropped files, kept as the `File`s they were
+  // (`ViewerDocument.recordDrop`). One that changed or moved on disk since no
+  // longer reads, and the save stops before it writes anything.
+  const unreadable = [];
+  for( let layer of app.viewerDocument.layers ) {
+    try {
+      await layer.blob.slice( 0, 1 ).arrayBuffer();
+    } catch (e) {
+      unreadable.push( layer.name );
+    }
+  }
+  if( unreadable.length ) {
+    const one = unreadable.length === 1;
+    throw new Error( `${ unreadable.join( ", " ) } changed or moved on disk after ` +
+      `${ one ? "it was" : "they were" } dropped; drop ${ one ? "it" : "them" } again, then save` );
+  }
 
   // a file the way the viewer read it: embedded in this page, or fetched
   const readFile = async ( path ) => {
@@ -201,26 +222,32 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
     tag( "div", { id : "threebrain-viewer" } ), "\n"
   );
 
-  // the bytes of a file, as one block per partition, each its own base64
+  // the bytes of a file, one block per partition, each its own base64. The
+  // file is read a window at a time, and each window's blocks join the page as
+  // one `Blob`, so the tab holds one window of a file at a time.
   const addBlocks = async ( key, blob ) => {
-    const bytes = new Uint8Array( await blob.arrayBuffer() );
     const type = key.endsWith( "json" ) ? "application/json" : "application/octet-stream";
     let partition = 0;
-    for( let start = 0; start < bytes.length || partition === 0; start += PARTITION_SIZE ) {
-      const chunk = bytes.subarray( start, start + PARTITION_SIZE );
-      parts.push( tag( "script", {
-        "type"               : "text/plain;charset=UTF-8",
-        "data-for"           : key,
-        "data-partition"     : partition,
-        "data-type"          : type,
-        "data-size"          : bytes.length,
-        "data-start"         : start,
-        // sic: the name `EmbeddedData.js` reads
-        "data-parition-size" : chunk.length,
-      }, bytesToBase64( chunk ) ), "\n" );
-      partition++;
+    for( let from = 0; from < blob.size || partition === 0; from += WINDOW_SIZE ) {
+      const bytes = new Uint8Array( await blob.slice( from, from + WINDOW_SIZE ).arrayBuffer() );
+      const strings = [];
+      for( let start = 0; start < bytes.length || partition === 0; start += PARTITION_SIZE ) {
+        const chunk = bytes.subarray( start, start + PARTITION_SIZE );
+        strings.push( tag( "script", {
+          "type"               : "text/plain;charset=UTF-8",
+          "data-for"           : key,
+          "data-partition"     : partition,
+          "data-type"          : type,
+          "data-size"          : blob.size,
+          "data-start"         : from + start,
+          // sic: the name `EmbeddedData.js` reads
+          "data-parition-size" : chunk.length,
+        }, bytesToBase64( chunk ) ), "\n" );
+        partition++;
+      }
+      parts.push( new Blob( strings ) );
       // let the page breathe (and the progress bar move) in a large file
-      if( partition % 64 === 0 ) { await new Promise(( resolve ) => setTimeout( resolve, 0 )); }
+      await new Promise(( resolve ) => setTimeout( resolve, 0 ));
     }
   };
 
@@ -294,9 +321,15 @@ async function exportViewerJSON( app, { onProgress = () => {} } = {} ) {
       parts.push( `      ${ JSON.stringify( key ) }: ${ JSON.stringify( asset[ key ] ) },\n` );
     }
     parts.push( "      \"data\": \"" );
-    const bytes = new Uint8Array( await blobOf.get( src ).arrayBuffer() );
-    for( let start = 0; start < bytes.length; start += JSON_CHUNK ) {
-      parts.push( bytesToBase64( bytes.subarray( start, start + JSON_CHUNK ) ) );
+    // a window at a time, each window's base64 one `Blob`
+    const blob = blobOf.get( src );
+    for( let from = 0; from < blob.size; from += JSON_WINDOW ) {
+      const bytes = new Uint8Array( await blob.slice( from, from + JSON_WINDOW ).arrayBuffer() );
+      const strings = [];
+      for( let start = 0; start < bytes.length; start += JSON_CHUNK ) {
+        strings.push( bytesToBase64( bytes.subarray( start, start + JSON_CHUNK ) ) );
+      }
+      parts.push( new Blob( strings ) );
     }
     parts.push( "\"\n    }" );
     // let the page breathe (and the progress bar move) between files

@@ -419,6 +419,10 @@ class DataCube2 extends AbstractThreeBrainObject {
         timeOut: 60000  // 60s for large volumes
       });
 
+      // disposed while the worker computed: a texture made now would never be
+      // disposed
+      if( this._disposed ) { return; }
+
       // Create or update gradient texture
       if (this.gradientTexture === null) {
         this.gradientTexture = new Data3DTexture(
@@ -1298,6 +1302,12 @@ class DataCube2 extends AbstractThreeBrainObject {
         this.colorTexture.dispose();
       } catch ( e ) {}
     }
+    // uploaded again, as `colorTexture` is, if the volume shows again
+    if( this.gradientTexture ) {
+      try {
+        this.gradientTexture.dispose();
+      } catch ( e ) {}
+    }
   }
 
   dispose(){
@@ -1324,6 +1334,13 @@ class DataCube2 extends AbstractThreeBrainObject {
         // `registerToMap( ['atlases'] )` owns the `canvas.atlases` entry and removes it
         // on the dispose event, which `_dispose` fires before this hook -- on every
         // path, including a direct `inst._dispose()`. Do not delete it here.
+      }
+    } catch (e) {}
+
+    try {
+      if( this.gradientTexture ) {
+        this.gradientTexture.dispose();
+        this.gradientTexture = null;
       }
     } catch (e) {}
 

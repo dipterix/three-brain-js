@@ -1486,8 +1486,8 @@ class ViewerApp extends ThrottledEventDispatcher {
   }
 
   async handleFileData ( data, filename, options = {} ) {
-    // the subject the handlers add to (read before the first `await`, as they
-    // do; `ViewerDocument.applyTo` relies on it)
+    // the subject the handlers add to (read before the call returns, as they
+    // read it: nothing here awaits; `ViewerDocument.applyTo` relies on it)
     const targetSubject = this.canvas.get_state( "target_subject" );
     const handlerNames = [];
     for(let handlerName in FileDataHandlerFactory ) {
@@ -1520,11 +1520,7 @@ class ViewerApp extends ThrottledEventDispatcher {
 
     // A dropped file (`options.file`) is kept, so the viewer can be saved with it
     if( options.file && handlerNames.length ) {
-      try {
-        await this.viewerDocument.recordDrop( options.file, filename, handlerNames, targetSubject );
-      } catch (e) {
-        console.warn( `Cannot keep a copy of ${ filename }; a saved viewer will not have it: ${ e?.message ?? e }` );
-      }
+      this.viewerDocument.recordDrop( options.file, filename, handlerNames, targetSubject );
     }
     return handlerNames;
   }

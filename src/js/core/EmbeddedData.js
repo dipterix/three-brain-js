@@ -38,11 +38,9 @@ function forgetEmbeddedBlobs( folder ) {
   }
 }
 
-// `root`: the document to look in, this page's by default
-function embeddedBlockElements( key, root ) {
-  const $root = root ?? ( typeof document === "undefined" ? null : document );
-  if( !$root ) { return []; }
-  return $root.querySelectorAll(`script[data-for='${ key }']`);
+function embeddedBlockElements( key ) {
+  if( typeof document === "undefined" ) { return []; }
+  return document.querySelectorAll(`script[data-for='${ key }']`);
 }
 
 function hasEmbeddedBlock( key ) {
@@ -71,15 +69,13 @@ function isPlainTextPayload( key, mimeType ) {
  * @param key - the `data-for` attribute, including its leading `#`
  * @param mimeType - overrides the block's own `data-type`
  * @param binary - forces the byte-exact path, whatever the MIME type says
- * @param root - reads the blocks of this document (a page parsed with
- *   `DOMParser`) instead, and none held in memory
  */
-function decodeEmbeddedBlob( key, { mimeType, binary = false, root } = {} ) {
-  if( !root && memoryBlocks.has( key ) ) {
+function decodeEmbeddedBlob( key, { mimeType, binary = false } = {} ) {
+  if( memoryBlocks.has( key ) ) {
     const blob = memoryBlocks.get( key );
     return mimeType ? new Blob( [ blob ], { type : mimeType } ) : blob;
   }
-  const elements = embeddedBlockElements( key, root );
+  const elements = embeddedBlockElements( key );
   if( elements.length === 0 ) { return null; }
 
   const blockType = elements[0].getAttribute("data-type");

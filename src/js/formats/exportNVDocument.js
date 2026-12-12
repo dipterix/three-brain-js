@@ -30,6 +30,9 @@ const SHOW_RENDER_ALWAYS = 1;
 const VOLUME_FILE = /\.(nii|nii\.gz|mgz|mgh)$/i;
 // vertices and nodes to 1e-4 mm, which keeps the file small
 const round = ( v ) => Math.round( v * 1e4 ) / 1e4;
+// The document is one JSON text, as NiiVue reads it, and a browser holds a text
+// only so long (Chrome: about 512 MB); a `RangeError` building it says this
+const TOO_LARGE = "the NiiVue document is too large for one text in this browser";
 
 /**
  * The NiiVue document, as a `Blob`.
@@ -124,7 +127,11 @@ async function exportNVDocument( app, { onProgress = () => {} } = {} ) {
   const encodedImageBlobs = [];
   for( let { id } of images ) {
     const bytes = new Uint8Array( await blobOf.get( doc.assets[ id ].src ).arrayBuffer() );
-    encodedImageBlobs.push( bytesToBase64( bytes ) );
+    try {
+      encodedImageBlobs.push( bytesToBase64( bytes ) );
+    } catch (e) {
+      throw e instanceof RangeError ? new Error( `${ TOO_LARGE } (${ e.message })` ) : e;
+    }
   }
 
   // ---- The crosshair, as NiiVue keeps it: a fraction of its background's box
@@ -361,26 +368,32 @@ async function exportNVDocument( app, { onProgress = () => {} } = {} ) {
     custom.assets[ id ] = asset;
   }
 
-  const nvd = {
-    title                 : title,
-    opts                  : opts,
-    sceneData             : sceneData,
-    imageOptionsArray     : images.map(( image ) => image.options ),
-    imageOptionsMap       : {},
-    meshOptionsArray      : [],
-    labels                : [],
-    completedMeasurements : completedMeasurements,
-    completedAngles       : completedAngles,
-    connectomes           : connectomes,
-    encodedDrawingBlob    : "",
-    previewImageDataURL   : doc.preview ?? "",
-    customData            : JSON.stringify( custom ),
-    encodedImageBlobs     : encodedImageBlobs,
-    meshesString          : JSON.stringify( meshes ),
-  };
+  let text;
+  try {
+    const nvd = {
+      title                 : title,
+      opts                  : opts,
+      sceneData             : sceneData,
+      imageOptionsArray     : images.map(( image ) => image.options ),
+      imageOptionsMap       : {},
+      meshOptionsArray      : [],
+      labels                : [],
+      completedMeasurements : completedMeasurements,
+      completedAngles       : completedAngles,
+      connectomes           : connectomes,
+      encodedDrawingBlob    : "",
+      previewImageDataURL   : doc.preview ?? "",
+      customData            : JSON.stringify( custom ),
+      encodedImageBlobs     : encodedImageBlobs,
+      meshesString          : JSON.stringify( meshes ),
+    };
+    text = JSON.stringify( nvd );
+  } catch (e) {
+    throw e instanceof RangeError ? new Error( `${ TOO_LARGE } (${ e.message })` ) : e;
+  }
   onProgress( "Done.", 100 );
 
-  return { blob : new Blob( [ JSON.stringify( nvd ) ], { type : "application/json" } ), title };
+  return { blob : new Blob( [ text ], { type : "application/json" } ), title };
 }
 
 export { exportNVDocument };

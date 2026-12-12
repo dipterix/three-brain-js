@@ -525,6 +525,13 @@ class RayMarchingMaterial extends NodeMaterial {
     this._fillPalette( paletteTexture );
   }
 
+  // The palette is this material's own texture. The slices showing it let go
+  // of it when the volume starts disposing (`SliceMaterial.removeOverlay`).
+  dispose() {
+    this.uniforms.colorRampPalette.value.dispose();
+    super.dispose();
+  }
+
 }
 
 /**

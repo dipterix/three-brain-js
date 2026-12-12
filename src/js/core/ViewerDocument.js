@@ -24,7 +24,8 @@ import { ElectrodeCoordinateHandler } from '../formats/ElectrodeCoordinateHandle
  * `ViewerDocument.read` takes the document and its bytes out of the file
  * without running anything in it, and `ViewerApp.openDocument` hands the
  * viewer the document's scene as new startup data, which clears what the
- * viewer showed.
+ * viewer showed. A page opens at any size, as it is read a window at a time;
+ * a JSON file is read as one text, which Chrome holds up to about 512 MB.
  *
  *   {
  *     "format"    : "threebrain.document",
@@ -202,6 +203,9 @@ const VERSION = 1;
 // viewer state, and a transition, which would play its animation again
 const NOT_RECORDED = [ "CanvasStateJSONHandler", "CanvasTransitionJSONHandler" ];
 
+// the bytes of a saved page `ViewerDocument.read` holds at a time
+const READ_WINDOW = 8 * 1024 * 1024;
+
 // this bundle, as `threeBrain.VERSIONS` (index.js) gives it
 const GENERATOR = {
   name      : "threeBrain",
@@ -212,15 +216,11 @@ const GENERATOR = {
 class ViewerDocument {
 
   constructor() {
-    // bumped by `reset()`: a drop still being copied then belongs to a scene
-    // that is gone
-    this._generation = 0;
     this.reset();
   }
 
   /** A new scene: nothing dropped yet. */
   reset() {
-    this._generation++;
     // { name, blob, handlers, targetSubject }, in the order they were handled
     this.layers = [];
     // sections of an applied document, kept for the next save
@@ -229,22 +229,20 @@ class ViewerDocument {
   }
 
   /**
-   * Keeps a file someone dropped. The bytes are copied now, as a dropped
-   * `File` stops reading once the file on disk changes; the viewer holds
-   * them, besides what it made of them, until the scene changes.
+   * Keeps a file someone dropped: the `File` itself, not a copy of its bytes,
+   * until the scene changes. A save reads it then. A `File` from disk stops
+   * reading once the file on disk changes or moves, and the save then stops
+   * and names it (`collectViewerDocument`).
    * @param {File} file - the file
    * @param {string} name - its name, which picked its reader
    * @param {string[]} handlers - what took it (`handleFileData`)
    * @param {string} targetSubject - the subject it went to
    */
-  async recordDrop( file, name, handlers, targetSubject ) {
+  recordDrop( file, name, handlers, targetSubject ) {
     if( handlers.every(( handler ) => NOT_RECORDED.includes( handler )) ) { return; }
-    const generation = this._generation;
-    const blob = new Blob( [ await file.arrayBuffer() ], { type : file.type } );
-    if( generation !== this._generation ) { return; }
     // a name dropped again replaces its objects, and so its layer
     this.layers = this.layers.filter(( layer ) => layer.name !== name );
-    this.layers.push({ name, blob, handlers : [ ...handlers ], targetSubject });
+    this.layers.push({ name, blob : file, handlers : [ ...handlers ], targetSubject });
   }
 
   /**
@@ -260,7 +258,11 @@ class ViewerDocument {
   /**
    * Reads a saved viewer: a page "Download Viewer (HTML)" wrote, or a file
    * "Download Viewer (JSON)" wrote, told apart by the file name. Nothing in the
-   * page runs: it is parsed with `DOMParser`, whose scripts never run.
+   * file runs. A page is read a window at a time, never as one text, so it
+   * opens whatever its size: its script elements give the document and each
+   * file's blocks (`EmbeddedData.js`), and each file is decoded from its blocks
+   * a window at a time. A JSON file is read as one text, which Chrome holds up
+   * to about 512 MB.
    * @param {File} file - the file
    * @returns {Promise<{ doc: object, blobs: Map<string, Blob> }>} the document,
    *   its assets without `src` and `data`, and the bytes of each asset by id
@@ -269,13 +271,132 @@ class ViewerDocument {
    *   opens; the message says why, to the person who dropped it
    */
   static async read( file ) {
-    const text = await file.text();
-    let source = text, page = null;
+    // one character per byte, so positions in the text are byte offsets
+    const latin1 = new TextDecoder( "latin1" );
+    // a page's blocks by key: { partition, size, start, end }, in bytes
+    const blocks = new Map();
+    let source;
     if( /\.html?$/i.test( file.name ?? "" ) ) {
-      page = new DOMParser().parseFromString( text, "text/html" );
-      const $doc = page.getElementById( "threebrain-document" );
-      if( !$doc ) { throw new Error( "it is not a saved viewer (it holds no viewer document)" ); }
-      source = $doc.textContent;
+      // Where the text of each script element lies. Outside a script: a
+      // comment, or a script start tag, which runs to the first ">" outside
+      // quoted values; inside one: its end tag.
+      const opening = /<(!--|script(?=[\s/>]))/gi;
+      const closing = /<\/script(?=[\s/>])/gi;
+      const tagRest = /(?:[^>"']|"[^"]*"|'[^']*')*>/y;
+      const attributePattern = /([^\s"'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+      // the character references `outerHTML` writes in attribute values
+      const named = new Map([ [ "amp", "&" ], [ "quot", '"' ], [ "apos", "'" ], [ "lt", "<" ],
+        [ "gt", ">" ], [ "nbsp", String.fromCharCode( 160 ) ] ]);
+      const utf8 = new TextDecoder();
+      let documentRange = null;
+      // the script element being read: { attributes, start }
+      let script = null;
+      let comment = false;
+      // what is read and not scanned yet, from the file offset `base`
+      let bytes = new Uint8Array( 0 );
+      let base = 0;
+      for( let next = 0; next < file.size; ) {
+        const chunk = new Uint8Array( await file.slice( next, next + READ_WINDOW ).arrayBuffer() );
+        next += chunk.length;
+        if( bytes.length ) {
+          const joined = new Uint8Array( bytes.length + chunk.length );
+          joined.set( bytes );
+          joined.set( chunk, bytes.length );
+          bytes = joined;
+        } else {
+          bytes = chunk;
+        }
+        const text = latin1.decode( bytes );
+        // scanned up to here; the rest waits for the next window
+        let at = 0;
+        for( ;; ) {
+          if( comment ) {
+            const end = text.indexOf( "-->", at );
+            if( end < 0 ) {
+              at = Math.max( at, text.length - 2 );
+              break;
+            }
+            comment = false;
+            at = end + 3;
+          } else if( script ) {
+            closing.lastIndex = at;
+            const match = closing.exec( text );
+            const tagEnd = match ? text.indexOf( ">", match.index ) : -1;
+            if( tagEnd < 0 ) {
+              at = Math.max( at, match ? match.index : text.length - 8 );
+              break;
+            }
+            const end = base + match.index;
+            if( !documentRange && script.attributes.id === "threebrain-document" ) {
+              documentRange = { start : script.start, end : end };
+            }
+            const key = script.attributes[ "data-for" ];
+            if( key !== undefined ) {
+              if( !blocks.has( key ) ) { blocks.set( key, [] ); }
+              blocks.get( key ).push({
+                partition : Number( script.attributes[ "data-partition" ] ),
+                // sic, as `EmbeddedData.js` reads it
+                size      : Number( script.attributes[ "data-parition-size" ] ),
+                start     : script.start,
+                end       : end,
+              });
+            }
+            script = null;
+            at = tagEnd + 1;
+          } else {
+            opening.lastIndex = at;
+            const match = opening.exec( text );
+            if( !match ) {
+              at = Math.max( at, text.length - 7 );
+              break;
+            }
+            if( match[ 1 ] === "!--" ) {
+              comment = true;
+              at = match.index + 4;
+              continue;
+            }
+            tagRest.lastIndex = match.index + 7;
+            if( !tagRest.exec( text ) ) {
+              if( text.length - match.index > 1048576 ) {
+                throw new Error( "it is not a saved viewer (one of its script tags never ends)" );
+              }
+              at = match.index;
+              break;
+            }
+            const tagEnd = tagRest.lastIndex;
+            // attribute names in any case, the first of a name counting; values
+            // as UTF-8, with their character references
+            const attributes = Object.create( null );
+            const tag = utf8.decode( bytes.subarray( match.index + 7, tagEnd - 1 ) );
+            for( const [ , name, quoted, single, bare ] of tag.matchAll( attributePattern ) ) {
+              const lower = name.toLowerCase();
+              if( lower in attributes ) { continue; }
+              attributes[ lower ] = ( quoted ?? single ?? bare ?? "" ).replace(
+                /&(#[0-9]+|#x[0-9a-f]+|[a-z]+);/gi, ( whole, ref ) => {
+                  if( ref[ 0 ] !== "#" ) { return named.get( ref.toLowerCase() ) ?? whole; }
+                  const code = /^#x/i.test( ref ) ? parseInt( ref.slice( 2 ), 16 ) : parseInt( ref.slice( 1 ), 10 );
+                  return code > 0 && code <= 0x10FFFF ? String.fromCodePoint( code ) : whole;
+                });
+            }
+            script = { attributes, start : base + tagEnd };
+            at = tagEnd;
+          }
+        }
+        // `slice`: the few bytes left, without the window they came from
+        bytes = bytes.slice( at );
+        base += at;
+      }
+      if( !documentRange ) {
+        throw new Error( "it is not a saved viewer (it holds no viewer document)" );
+      }
+      source = await file.slice( documentRange.start, documentRange.end ).text();
+    } else {
+      source = await file.text();
+      // Chrome gives an empty text for a file longer than its longest string
+      if( source === "" && file.size > 0 ) {
+        throw new Error( `it is too large to open as JSON (${ Math.round( file.size / 1048576 ) } MB, ` +
+          "more than this browser reads as one text): save the viewer as HTML instead" );
+      }
     }
     let doc;
     try {
@@ -310,9 +431,40 @@ class ViewerDocument {
       // the bytes keep the asset's type, which a save writes again
       const type = typeof asset.type === "string" ? asset.type : "";
       try {
-        // a page's blocks, never this page's, nor any held in memory
-        if( page && typeof asset.src === "string" ) {
-          blob = decodeEmbeddedBlob( asset.src, { binary : true, root : page, mimeType : type } );
+        // the dropped page's blocks, never this page's, nor any held in
+        // memory; read a window at a time, so the tab holds one window of the
+        // file, and the `Blob` the rest
+        const parts = typeof asset.src === "string" ? blocks.get( asset.src ) : undefined;
+        if( parts ) {
+          parts.sort(( a, b ) => a.partition - b.partition );
+          const gap = parts.findIndex(( part, index ) => part.partition !== index );
+          if( gap >= 0 ) { throw new Error( `its block ${ gap } is missing or repeated` ); }
+          const pieces = [];
+          let size = 0;
+          for( let first = 0; first < parts.length; ) {
+            let last = first;
+            while( last + 1 < parts.length && parts[ last + 1 ].end - parts[ first ].start <= READ_WINDOW ) {
+              last++;
+            }
+            const from = parts[ first ].start;
+            const held = new Uint8Array( await file.slice( from, parts[ last ].end ).arrayBuffer() );
+            const decoded = [];
+            for( let index = first; index <= last; index++ ) {
+              const part = parts[ index ];
+              const data = base64ToBytes( latin1.decode( held.subarray( part.start - from, part.end - from ) ) );
+              if( Number.isFinite( part.size ) && data.length !== part.size ) {
+                throw new Error( `its block ${ index } holds ${ data.length } bytes, not ${ part.size }` );
+              }
+              size += data.length;
+              decoded.push( data );
+            }
+            pieces.push( new Blob( decoded ) );
+            first = last + 1;
+          }
+          if( typeof asset.size === "number" && size !== asset.size ) {
+            throw new Error( `the page holds ${ size } of its ${ asset.size } bytes` );
+          }
+          blob = new Blob( pieces, { type } );
         }
         if( !blob && typeof asset.data === "string" ) {
           blob = new Blob( [ base64ToBytes( asset.data ) ], { type } );
@@ -491,8 +643,8 @@ class ViewerDocument {
         if( isObsolete() ) { return; }
 
         // The handlers read the target subject while `handleFileData` runs
-        // them, which is before its first `await` (where it records the drop);
-        // so the subject is put back right after the call.
+        // them, which is before the call returns (it awaits nothing); so the
+        // subject is put back right after the call.
         const subject = canvas.get_state( "target_subject" );
         let handled;
         try {
