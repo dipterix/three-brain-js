@@ -16,7 +16,7 @@ function registerPresetHiddenFeatures( ViewerControlCenter ){
         'Underlay Threshold', 0.5,
         {
           folderName : folderName,
-          tooltip : "Credit: this feature was requested by Dr. Yvonne Y. Chen."
+          tooltip : { description : "Credit: this feature was requested by Dr. Yvonne Y. Chen." }
         })
       .min( 0.0 ).max( 1.0 ).step( 0.01 )
       .onChange((v) => {

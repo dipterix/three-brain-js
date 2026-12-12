@@ -1,6 +1,6 @@
 import { FileDataHandler } from './FileDataHandler.js';
 import { ensureObjectColorSettings } from '../core/SharedSettings.js';
-import { normalizeImageName } from '../utility/normalizeImageName.js';
+import { normalizeImageName } from '../utils/normalizeImageName.js';
 
 class DragNDropColorMapHandler extends FileDataHandler {
 

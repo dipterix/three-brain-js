@@ -1,7 +1,7 @@
 import { Timer } from 'three';
 import { ThrottledEventDispatcher } from './ThrottledEventDispatcher.js';
 import { Stopwatch } from './Stopwatch.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { EnhancedGUI } from './EnhancedGUI.js';
 import { ViewerControlCenter } from './ViewerControlCenter.js';
 import { ViewerCanvas } from './ViewerCanvas.js';
@@ -12,6 +12,10 @@ import { requestAnimationFrame } from './requestAnimationFrame.js';
 import { CanvasFileLoader2 } from './DataLoaders.js';
 import { FileDataHandlerFactory } from '../formats/FileDataHandlerFactory.js';
 import { asyncLoaderAvailable, startWorker } from './Workers.js';
+import { ViewerDocument } from './ViewerDocument.js';
+import {
+  decodeEmbeddedBlob, newEmbeddedFolder, registerEmbeddedBlob, forgetEmbeddedBlobs
+} from './EmbeddedData.js';
 
 // Misc
 import { RAVELogo } from './RAVELogo.js'
@@ -109,6 +113,12 @@ class ViewerApp extends ThrottledEventDispatcher {
     // data
     this.geoms = [];
     this.settings = {};
+    // the files dropped on this scene, kept so the viewer can be saved with
+    // them (see `ViewerDocument`)
+    this.viewerDocument = new ViewerDocument();
+    // the key folder of the files of a document dropped on this viewer
+    // (`openDocument`), which it lets go when it shows other data
+    this.documentFolder = null;
     this.demoStage = new DemoStage( this );
     this.transitions = [];
 
@@ -158,10 +168,31 @@ class ViewerApp extends ThrottledEventDispatcher {
     $RAVEmsg.style.top = "50%";
     $RAVEmsg.style.transform = "translate(0, -50%)";
     $RAVEmsg.style.textAlign = "center";
-    $RAVEmsg.innerHTML = 'Learn more about RAVE <a href="https://rave.wiki/" target="_blank" style="color: var(--tp-blade-foreground-color);">rave.wiki</a>';
+    $RAVEmsg.style.color = "var(--btn-fg)";
+    $RAVEmsg.innerHTML = 'Learn more about RAVE<br /><a href="https://rave.wiki/" target="_blank" style="color: var(--tp-blade-foreground-color);">rave.wiki</a> | ';
+
+    // second line: opens `Controller details`, the list of the control panel
+    const $detailsLink = document.createElement('a');
+    $detailsLink.href = '#';
+    $detailsLink.innerText = 'controller details';
+    $detailsLink.style.color = 'var(--tp-blade-foreground-color)';
+    $RAVEmsg.appendChild( $detailsLink );
+    // the list belongs to the control center, which is rebuilt with the panel;
+    // whether it shows only the controllers with keyboard shortcuts is kept
+    // here, so the choice lasts while the page is open
+    this.controllerDetailsShortcutsOnly = false;
+    $detailsLink.addEventListener( 'click', ( event ) => {
+      event.preventDefault();
+      this.controlCenter?.showControllerDetails();
+    });
 
     $RAVEmsgWrapper.appendChild($RAVEmsg);
     this.$brandWrapper.appendChild($RAVEmsgWrapper);
+
+    // the top of the control panel, above the folders: the logo row, then rows
+    // that presets add under it (the search box)
+    this.$panelHeader = document.createElement('div');
+    this.$panelHeader.appendChild( this.$brandWrapper );
 
     // --- A ---
     // 0. A small message layer at the bottom for links, status, etc.
@@ -398,6 +429,15 @@ class ViewerApp extends ThrottledEventDispatcher {
 
   bootstrap( { bootstrapData, reset = false } ) {
     this.debug = this.debug || bootstrapData.debug;
+    // what the page started this scene from, which a saved viewer starts from
+    this.bootstrapData = bootstrapData;
+
+    // the files of a document dropped on this viewer (`openDocument`), once
+    // the viewer gets data from elsewhere
+    if( this.documentFolder && this.documentFolder !== bootstrapData.settings.cache_folder ) {
+      forgetEmbeddedBlobs( this.documentFolder );
+      this.documentFolder = null;
+    }
 
     // read configurations
     const path = bootstrapData.settings.cache_folder + bootstrapData.data_filename;
@@ -450,31 +490,87 @@ class ViewerApp extends ThrottledEventDispatcher {
 
     let configDataPath = path;
 
-    if( path.startsWith("#") ) {
-      // the data is embeded
-      const configElements = document.querySelectorAll(`script[data-for='${ path }']`);
-      const data = [];
-      configElements.forEach((e) => {
-        data[ parseInt(e.getAttribute("data-partition")) ] = atob(e.innerHTML.trim());
+    fileReader.onload = (evt) => {
+
+      fileReader.onload = undefined;
+      if( readerIsObsolete( "parsing consiguration" ) ) { return; }
+
+      this.setProgressBar({
+        progress  : 5,
+        message   : "Parsing configurations..."
       });
-      parseConfigJSON( data.join("") );
-    } else {
-      fileReader.onload = (evt) => {
 
-        fileReader.onload = undefined;
-        if( readerIsObsolete( "parsing consiguration" ) ) { return; }
+      parseConfigJSON( evt.target.result );
+    }
 
-        this.setProgressBar({
-          progress  : 5,
-          message   : "Parsing configurations..."
-        });
-
-        parseConfigJSON( evt.target.result );
+    if( path.startsWith("#") ) {
+      // embedded in the page, or held in memory for a dropped document
+      const blob = decodeEmbeddedBlob( path );
+      if( !blob ) {
+        throw new Error(`No embedded data block for [${ path }]`);
       }
-
+      fileReader.readAsText( blob );
+    } else {
       window.fetch( configDataPath ).then( r => r.blob() ).then( blob => {
         fileReader.readAsText( blob );
       });
+    }
+  }
+
+  /**
+   * Shows a viewer document (`ViewerDocument.read`) in place of what this
+   * viewer shows. Its files are held in memory under a key folder of their own
+   * (`EmbeddedData.js`), and the viewer gets its scene as new data through its
+   * wrapper's `receiveData()` (the wrapper keeps it for re-renders), or
+   * `bootstrap()` without one; `updateData` then clears the viewer, loads the
+   * scene, and applies the document. This page keeps its own worker, debug
+   * switch and remote-control key, and a dropped document runs no code: its
+   * `custom_javascript` is left out.
+   * @param {object} opened
+   * @param {object} opened.doc - the document, without bytes
+   * @param {Map<string, Blob>} opened.blobs - the bytes of its assets, by id
+   */
+  openDocument({ doc, blobs }) {
+    const folder = newEmbeddedFolder();
+    const files = doc.scene.base.files;
+    for( let path in files ) {
+      if( blobs.has( files[ path ] ) ) {
+        registerEmbeddedBlob( folder + path, blobs.get( files[ path ] ) );
+      }
+    }
+    // every asset at a key of its own, which `ViewerDocument.applyTo` reads
+    for( let id in doc.assets ) {
+      if( !blobs.has( id ) ) { continue; }
+      const key = `${ folder }assets/${ id }`;
+      registerEmbeddedBlob( key, blobs.get( id ) );
+      doc.assets[ id ].src = key;
+    }
+
+    const data = JSON.parse( JSON.stringify( doc.scene.base.widget ) );
+    const settings = data.settings;
+    const own = this.bootstrapData?.settings ?? {};
+    for( let name of [ "worker_script", "debug", "remote_passkey" ] ) {
+      if( own[ name ] === undefined ) {
+        delete settings[ name ];
+      } else {
+        settings[ name ] = own[ name ];
+      }
+    }
+    if( settings.custom_javascript ) {
+      delete settings.custom_javascript;
+    }
+    settings.cache_folder = folder;
+    settings.document = doc;
+
+    const previous = this.documentFolder;
+    this.documentFolder = folder;
+    if( previous ) { forgetEmbeddedBlobs( previous ); }
+
+    const wrapper = this.$wrapper.threeBrainViewerWrapper;
+    if( wrapper && typeof wrapper.receiveData === "function" ) {
+      wrapper.receiveData({ data : data, reset : false });
+    } else {
+      this.bootstrap({ bootstrapData : data, reset : false });
     }
   }
 
@@ -526,6 +622,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     // clear canvas
     this.canvas.needsUpdate = false;
     this.canvas.clear_all();
+    this.viewerDocument.reset();
     if( this.controllerGUI ) {
       try { this.controllerGUI.dispose(); } catch (e) {}
       this.controllerGUI = undefined;
@@ -759,6 +856,19 @@ class ViewerApp extends ThrottledEventDispatcher {
       })( this );
     }
 
+    // A saved viewer (`exportViewerHTML`): the files dropped on it, and how it
+    // looked, on top of the scene
+    if( this.settings.document ) {
+      this.setProgressBar({
+        progress : 95,
+        message : "Adding the saved files and views..."
+      });
+      await this.viewerDocument.applyTo( this, this.settings.document, {
+        isObsolete : () => _isObsolete( "Applying the viewer document" )
+      });
+      if( _isObsolete( "Applied the viewer document" ) ) { return; }
+    }
+
     // Make sure it's hidden though progress will hide it
     this.$informationContainer.style.display = 'none';
 
@@ -858,6 +968,7 @@ class ViewerApp extends ThrottledEventDispatcher {
             "displayName"   : name,
             "isContinuous"  : !isDiscrete,
             "controlColors" : [],
+            "timeRange"     : hasTime ? [sample.Time, sample.Time] : null,   // time range where the color map is valid
             "valueRange"    : [
               existingColorMap.minV ?? existingColorMap._defaultMinV,
               existingColorMap.maxV ?? existingColorMap._defaultMaxV
@@ -1068,7 +1179,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.controllerGUI = new EnhancedGUI({
       autoPlace: false,
       title : "RAVE Viewer Control Panel",
-      logoElement : this.$brandWrapper
+      logoElement : this.$panelHeader
     });
     // --------------- Register GUI controller ---------------
     // Set default on close handler
@@ -1110,6 +1221,7 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.$controllerContainer.appendChild( this.controllerGUI.domElement );
 
 
+    this.controllerGUI.addFolder( "Export Settings" );
     this.controllerGUI.addFolder( "Volume Settings" );
     this.controllerGUI.addFolder( "Surface Settings" );
     this.controllerGUI.addFolder( "Tractography Settings" );
@@ -1126,13 +1238,17 @@ class ViewerApp extends ThrottledEventDispatcher {
       }
     }
     // ---- Defaults -----------------------------------------------------------
+    this.controlCenter.addPreset_controllerSearch();
     this.controlCenter.addPreset_background();
     this.controlCenter.addPreset_setCameraPosition2();
     this.controlCenter.addPreset_compass();
     this.controlCenter.addPreset_recorder();
     this.controlCenter.addPreset_resetCamera();
     this.controlCenter.addPreset_copyViewerState();
+    this.controlCenter.addPreset_bookmark();
+    this.controlCenter.addPreset_exportViewer();
     this.controlCenter.addPreset_focusObject();
+    this.controlCenter.addPreset_remoteControl();
     // this.controlCenter.addPreset_recorder();
 
     // ---- Side canvas --------------------------------------------------------
@@ -1370,6 +1486,9 @@ class ViewerApp extends ThrottledEventDispatcher {
   }
 
   async handleFileData ( data, filename, options = {} ) {
+    // the subject the handlers add to (read before the first `await`, as they
+    // do; `ViewerDocument.applyTo` relies on it)
+    const targetSubject = this.canvas.get_state( "target_subject" );
     const handlerNames = [];
     for(let handlerName in FileDataHandlerFactory ) {
       const clsDef = FileDataHandlerFactory[handlerName];
@@ -1396,6 +1515,15 @@ class ViewerApp extends ThrottledEventDispatcher {
         } else {
           console.warn(e)
         }
+      }
+    }
+
+    // A dropped file (`options.file`) is kept, so the viewer can be saved with it
+    if( options.file && handlerNames.length ) {
+      try {
+        await this.viewerDocument.recordDrop( options.file, filename, handlerNames, targetSubject );
+      } catch (e) {
+        console.warn( `Cannot keep a copy of ${ filename }; a saved viewer will not have it: ${ e?.message ?? e }` );
       }
     }
     return handlerNames;

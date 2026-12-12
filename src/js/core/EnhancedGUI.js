@@ -38,6 +38,10 @@ class EnhancedGUI {
       this.__eventDispather = new EventDispatcher();
       this._fullPaths = [];
 
+      // `{ key, name, folderName, description }` per keyboard shortcut: filled
+      // by `ViewerControlCenter.bindKeyboard`, read by `Controller details`
+      this.keyboardShortcuts = [];
+
       // Tweakpane appends its own wrapper to `document.body` unless given a
       // container, and that wrapper is positioned as a floating panel. The
       // viewer places the panel itself, so hand it a container of our own and
@@ -94,10 +98,28 @@ class EnhancedGUI {
       /^(INPUT|SELECT|TEXTAREA)$/.test( active.tagName );
   }
 
+  /**
+   * The panel's box that has the keyboard focus, if any: the box of a text,
+   * number, color or range row, or the search box. Unlike the other widgets it
+   * keeps the focus when the pointer leaves the panel (see `blurAll`), so typing
+   * goes on; a click anywhere else takes it away (`MouseKeyboard`), and keys
+   * typed into it are never shortcuts.
+   */
+  get focusedTextBox() {
+    const active = document.activeElement;
+    if( active && this.domElement.contains( active ) &&
+        active.matches( 'input[type="text"], textarea' ) ) {
+      return active;
+    }
+    return undefined;
+  }
+
   blurAll() {
     const active = document.activeElement;
-    // a <select> cannot be blurred here, or its option list will not appear
-    if( active && active.tagName !== 'SELECT' && this.domElement.contains( active ) ) {
+    // a <select> cannot be blurred here, or its option list will not appear;
+    // a text box keeps the focus (see `focusedTextBox`)
+    if( active && active.tagName !== 'SELECT' && this.domElement.contains( active ) &&
+        !this.focusedTextBox ) {
       active.blur();
     }
   }
@@ -392,10 +414,10 @@ class EnhancedGUI {
       type = "option";
     } else {
       switch ( typeof value ) {
-        case 'number':  type = "number";   break;
-        case 'string':  type = "string";   break;
-        case 'boolean': type = "boolean";  break;
-        default:        type = "function";
+        case 'number':    type = "number";   break;
+        case 'string':    type = "string";   break;
+        case 'boolean':   type = "boolean";  break;
+        default:          type = "function";
       }
     }
 
@@ -403,14 +425,12 @@ class EnhancedGUI {
     // there and it has to match the type
     if( value === undefined || value === null ) {
       switch ( type ) {
-        case "color":   value = COLOR_FALLBACK; break;
-        case "option":  value = Array.isArray( controllerArgs ) ? controllerArgs[0]
-                                                                : Object.values( controllerArgs )[0];
-                        break;
-        case "number":  value = 0;   break;
-        case "string":  value = "";  break;
-        case "boolean": value = false; break;
-        case "interval": value = { min: options.min ?? 0 , max: options.max ?? 1 }; break;
+        case "color":     value = COLOR_FALLBACK; break;
+        case "option":    value = Array.isArray( controllerArgs ) ? controllerArgs[0] : Object.values( controllerArgs )[0]; break;
+        case "number":    value = 0;   break;
+        case "string":    value = "";  break;
+        case "boolean":   value = false; break;
+        case "interval":  value = { min: options.min ?? 0 , max: options.max ?? 1 }; break;
       }
     }
 
@@ -423,6 +443,7 @@ class EnhancedGUI {
       object  : controllerObject,
       type    : type,
       choices : controllerArgs,
+      moreArgs: options.moreArgs ?? {},
     });
     folder.controllers.push( controller );
     controller._announce( CONTROLLER_SPEC_CHANGED );
@@ -434,13 +455,11 @@ class EnhancedGUI {
       })
     }
 
-    const tooltip = options.tooltip ?? controllerName;
-
-    if( tooltip && typeof tooltip === "object" ) {
-      controller.tooltip( tooltip.text, tooltip.key );
-    } else if( typeof tooltip === "string" ) {
-      controller.tooltip( tooltip );
-    }
+    // `tooltip : { description, key }`: the row's hover text, which
+    // `Controller details` also shows (the name when there is none), and the
+    // key badge of its keyboard shortcut
+    const tooltip = options.tooltip ?? {};
+    controller.tooltip( tooltip.description ?? tooltip.text, tooltip.key );
 
     return controller;
   }
@@ -524,13 +543,18 @@ class EnhancedGUI {
 
   setFromDictionary( args ){
     const keys = [
+      // switching the subject re-fires the volume handlers, so it goes first
+      "Subject",
+
       "Background Color", "Camera Position", "Display Coordinates",
 
       "Show Panels", "Slice Brightness", "Slice Mode",
       "Coronal (P - A)", "Axial (I - S)", "Sagittal (L - R)",
       "Overlay Coronal", "Overlay Axial", "Overlay Sagittal",
-      "Frustum Near", "Frustum Far",
-      "Voxel Type", "Voxel Display", "Voxel Label", "Voxel Opacity",
+      "Frustum",
+      "Voxel Type", "Voxel Display", "Voxel Label",
+      // it sets the voxel opacity as well, so it goes before it
+      "Opacity (all volumes)", "Voxel Opacity",
       "Voxel Min", "Voxel Max", "Voxel Cmap", "Dynamic Color Map", "Symmetric Color Map",
       "Component Index",
 
@@ -545,10 +569,12 @@ class EnhancedGUI {
       "Surface Threshold Range",
 
       "Map Electrodes", "Surface Mapping", "Volume Mapping",
-      "Visibility", "Electrode Shape", "Outlines", "Text Scale","Text Visibility",
+      "Visibility", "Electrode Shape", "Outlines", "Text Scale", "Electrode Text",
 
       "Display Data", "Display Range", "Threshold Data", "Threshold Range",
       "Threshold Method", "Additional Data",
+      // the variable resets its range, so it goes first
+      "Radius Value", "Radius Range", "Radius Ratio",
       "Video Mode", "Speed", "Play/Pause",
       "Show Legend", "Show Time", "Highlight Box", "Info Text",
       "Time",
@@ -559,6 +585,27 @@ class EnhancedGUI {
 
     // Backward compatibility
     data["Surface Color Data"] = data["Surface Color Data"] ?? data["Vertex Data"];
+
+    // renamed after threeBrain 1.3.0: a checkbox that showed the channel numbers
+    if( data["Text Visibility"] !== undefined ) {
+      data["Electrode Text"] = data["Electrode Text"] ??
+        ( data["Text Visibility"] ? "channel_numbers" : "None" );
+      delete data["Text Visibility"];
+    }
+
+    // renamed after threeBrain 1.3.0: two distances, now the ends of one range
+    if( data["Frustum Near"] !== undefined || data["Frustum Far"] !== undefined ) {
+      const distance = ( v ) => {
+        v = Math.abs( Number( v ?? 1 ) );
+        return Number.isFinite( v ) ? v : 1;
+      };
+      data["Frustum"] = data["Frustum"] ?? {
+        min : -distance( data["Frustum Near"] ),
+        max : distance( data["Frustum Far"] ),
+      };
+      delete data["Frustum Near"];
+      delete data["Frustum Far"];
+    }
 
     keys.forEach((k) => {
       const value = data[k];
@@ -576,7 +623,10 @@ class EnhancedGUI {
       }
     });
 
-    for(let k in data) {
+    // `Show all (<circuit>)` sets every `Show: <circuit>/<bundle>`, so it goes first
+    const isShowAll = ( k ) => k.startsWith( "Show all (" );
+    const rest = Object.keys( data );
+    [ ...rest.filter( isShowAll ), ...rest.filter( k => !isShowAll( k ) ) ].forEach((k) => {
       try {
         const controller = this.getController( k, "", false );
         if( !controller.isfake ) {
@@ -587,7 +637,7 @@ class EnhancedGUI {
       } catch (e) {
         console.warn(`Cannot initialize settings ${ k } (not supported)`);
       }
-    }
+    });
 
   }
 

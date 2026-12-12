@@ -10,7 +10,10 @@ function registerPresetMainCamera( ViewerControlCenter ){
     const folderName = CONSTANTS.FOLDERS[ 'reset-main-camera' ];
     this.gui.addController( 'Reset Canvas', () => {
       this.canvas.resetCanvas();
-    }, { folderName: folderName });
+    }, {
+      folderName: folderName,
+      tooltip : { description : "Put the 3D camera back to its starting position and zoom." },
+    });
 
   };
 
@@ -18,11 +21,19 @@ function registerPresetMainCamera( ViewerControlCenter ){
     const folderName = CONSTANTS.FOLDERS[ 'copy-viewer-state' ];
     this.gui.addController("Copy Controller State", () => {
       this.getControllerData({ saveToClipboard : true });
-    }, { folderName: folderName });
+    }, {
+      folderName: folderName,
+      tooltip : {
+        description : "Copy the control panel settings, to apply later with Paste to Set State.",
+      },
+    });
 
     let stateText = "";
 
-    const ctrlApplyState = this.gui.addController("Paste to Set State", "", { folderName: folderName })
+    const ctrlApplyState = this.gui.addController("Paste to Set State", "", {
+      folderName: folderName,
+      tooltip : { description : "Paste copied control panel settings here to apply them." },
+    })
       .onChange((v) => {
         const currentText = v.trim();
         stateText = currentText;
@@ -40,20 +51,7 @@ function registerPresetMainCamera( ViewerControlCenter ){
                   }
                   const cameraData = data.cameraState;
                   if( cameraData && typeof cameraData === "object" ) {
-                    if( cameraData.target ) {
-                      this.canvas.mainCamera.lookAt( cameraData.target );
-                    }
-                    if( cameraData.up ) {
-                      this.canvas.mainCamera.up.copy( cameraData.up );
-                    }
-                    if( typeof cameraData.zoom === "number" ) {
-                      this.canvas.mainCamera.zoom = cameraData.zoom;
-                    }
-                    if( cameraData.position ) {
-                      cameraData.position.updateProjection = false;
-                      this.canvas.mainCamera.setPosition( cameraData.position );
-                    }
-                    this.canvas.mainCamera.updateProjectionMatrix();
+                    this.canvas.mainCamera.setState( cameraData );
                   }
                   ctrlApplyState.setValue("");
                 } else if ( data.isThreeBrainTransition ) {
@@ -99,7 +97,16 @@ function registerPresetMainCamera( ViewerControlCenter ){
     const folderName = CONSTANTS.FOLDERS[ 'main-camera-position' ];
     const controller = this.gui.addController('Camera Position', '[free rotate]', {
       args : ['[free rotate]', '[lock]', 'right', 'left', 'anterior', 'posterior', 'superior', 'inferior'],
-      folderName : folderName
+      folderName : folderName,
+      tooltip : {
+        description : [
+          "Turn the 3D view to one side, or lock it:",
+          "  - '[free rotate]': rotate with the mouse",
+          "  - '[lock]': the mouse does not rotate the view",
+          "  - 'right', 'left', 'anterior', 'posterior', 'superior', 'inferior': view the brain " +
+            "from that side",
+        ].join("\n"),
+      }
     }).onChange((v) => {
 
       if( v === '[free rotate]' ) {

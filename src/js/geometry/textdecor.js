@@ -4,7 +4,7 @@ import { SpriteMaterial } from 'three';
 import { CONSTANTS } from '../core/constants.js';
 
 /**
- * TextDecor — a canvas-space text sprite.
+ * TextDecor: a canvas-space text sprite.
  *
  * Expected fields in `g` (the geometry params object):
  *   text        {string}   - label to render
@@ -59,7 +59,7 @@ class TextDecor extends AbstractThreeBrainObject {
       typeof pos[2] === 'number' ? pos[2] : 0
     );
 
-    // Stable decoration ID – used as key in canvas.textDecorators.
+    // Stable decoration ID, used as key in canvas.textDecorators.
     this.decorId = typeof g.decor_id === 'string' && g.decor_id.length > 0
       ? g.decor_id
       : this.name;
@@ -167,7 +167,7 @@ class TextDecor extends AbstractThreeBrainObject {
 }
 
 /**
- * Factory function – matches the GeometryFactory convention.
+ * Factory function, matching the GeometryFactory convention.
  * @param {object} g      - geometry params (from R / JSON)
  * @param {object} canvas - ViewerCanvas instance
  * @returns {TextDecor}

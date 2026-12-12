@@ -32,6 +32,7 @@ CONSTANTS.LAYER_SYS_MAIN_CAMERA_8 = 8;            // System reserved, main camer
 CONSTANTS.LAYER_SYS_CORONAL_9 = 9;                // System reserved, coronal camera only
 CONSTANTS.LAYER_SYS_AXIAL_10 = 10;                // System reserved, axial camera only
 CONSTANTS.LAYER_SYS_SAGITTAL_11 = 11;             // System reserved, sagittal camera only
+CONSTANTS.LAYER_SYS_VOLUME_PASS_12 = 12;          // System reserved, ray-marched volumes; only `VolumePass` draws it
 CONSTANTS.LAYER_SYS_ALL_SIDE_CAMERAS_13 = 13;     // System reserved, all side cameras visible
 CONSTANTS.LAYER_SYS_RAYCASTER_CLICKABLE_14 = 14;            // System reserved, raycaster use for all "clickables"
 // Nothing is a permanent member: objects join and leave through
@@ -91,7 +92,7 @@ CONSTANTS.ZINDEX_BASE = 1;
 // You can only change which key is pressed. However, you cannot change shift & ctrl or alt
 // To do that you must go into the code
 CONSTANTS.KEY_DEBUG                   = "KeyD";         // `cmd+opt+shift+D` - Debug
-CONSTANTS.USE_RULER                   = "KeyR";         // `r` - Ruler
+CONSTANTS.KEY_USE_RULER               = "KeyR";         // `r` - Ruler
 CONSTANTS.KEY_RAYCASTER_ALL           = "KeyF";         // `f` - Hold key F to raycaster on all objects and highlight the first intersection
 CONSTANTS.KEY_CYCLE_FOCUS_TYPE        = "KeyF";         // `⇧F` - cycle through the focus-mode object types
 CONSTANTS.KEY_HIDDEN_FEATURES         = "KeyH";         // `cmd+opt+shift+H` - Hidden gems
@@ -103,11 +104,9 @@ CONSTANTS.KEY_CYCLE_LEFT              = "BracketLeft";  // `[` - cycle through l
 CONSTANTS.KEY_CYCLE_RIGHT             = "BracketRight"; // `]` - cycle through right hemisphere material
 CONSTANTS.KEY_CYCLE_LEFT_OPACITY      = "BracketLeft";  // `⇧[` - cycle through left hemisphere opacity
 CONSTANTS.KEY_CYCLE_RIGHT_OPACITY     = "BracketRight"; // `⇧]` - cycle through right hemisphere opacity
-CONSTANTS.KEY_CYCLE_LEFT_MESH_CLIPPING    = "Comma";        // `<` - cycle through left hemisphere threshold
-CONSTANTS.KEY_CYCLE_RIGHT_MESH_CLIPPING   = "Period";       // `>` - cycle through left hemisphere threshold
 CONSTANTS.KEY_CYCLE_SURFACE_COLOR     = "KeyK";         // `k` - cycling surface color type
-CONSTANTS.KEY_CYCLE_ELECTRODES_NEXT   = "Period";       // `.` - choosing next electrodes
-CONSTANTS.KEY_CYCLE_ELECTRODES_PREV   = "Comma";        // `,` - choosing previous electrodes
+CONSTANTS.KEY_CYCLE_ELECTRODES_NEXT   = "Period";       // `.`/`⇧>` - next contact; ⇧ also centers the crosshair on it
+CONSTANTS.KEY_CYCLE_ELECTRODES_PREV   = "Comma";        // `,`/`⇧<` - previous contact; ⇧ also centers the crosshair on it
 CONSTANTS.KEY_CYCLE_ELEC_VISIBILITY   = "KeyV";         // `v` - toggle electrode visibility
 CONSTANTS.KEY_TOGGLE_ELEC_LABEL_VISIBILITY   = "KeyV";  // `⇧V` - toggle electrode label visibility
 CONSTANTS.KEY_CYCLE_ELEC_OUTLINE      = "KeyO";         // `o` - cycle through outline options
@@ -145,10 +144,8 @@ CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT              = "[";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT             = "]";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT_OPACITY      = "⇧[";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT_OPACITY     = "⇧]";
-CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT_MESH_CLIPPING    = "⇧<";
-CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT_MESH_CLIPPING   = "⇧>";
-CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_NEXT   = ".";
-CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_PREV   = ",";
+CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_NEXT   = "./⇧>";
+CONSTANTS.TOOLTIPS.KEY_CYCLE_ELECTRODES_PREV   = ",/⇧<";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_VISIBILITY   = "v";
 CONSTANTS.TOOLTIPS.KEY_TOGGLE_ELEC_LABEL_VISIBILITY   = "⇧V";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_OUTLINE      = "o";
@@ -175,6 +172,8 @@ CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_R = "1/⇧1";
 CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_A = "2/⇧2";
 CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_LOCATION_S = "3/⇧3";
 CONSTANTS.TOOLTIPS.KEY_ADJUST_ELECTRODE_QUATERNION = "4/⇧4";
+CONSTANTS.TOOLTIPS.KEY_USE_RULER                   = "r/⇧R";
+CONSTANTS.TOOLTIPS.KEY_SNAP_NEAREST_CLICKABLE      = "`/⇧`";
 
 // Regular expressions
 CONSTANTS.REGEXP_SURFACE_GROUP    = /^Surface - (.+) \((.+)\)$/;  // Surface - pial (YAB)
@@ -207,12 +206,15 @@ CONSTANTS.ELECTRODE_COLOR = 3;
 CONSTANTS.FOLDERS = {
   'background-color'      : 'Default',
   'sync-viewers'          : 'Default',
-  'video-recorder'        : 'Default',
+  'video-recorder'        : 'Export Settings',
   'reset-main-camera'     : 'Default',
-  'copy-viewer-state'     : 'Default',
+  'copy-viewer-state'     : 'Export Settings',
+  'bookmark'              : 'Export Settings',
+  'export-viewer'         : 'Export Settings',
   'main-camera-position'  : 'Default',
   'toggle-helpper'        : 'Default',
   'focus-object'          : 'Default',
+  'remote-control'        : 'Default',
   'toggle-side-panels'    : 'Volume Settings',
   'reset-side-panels'     : 'Volume Settings',
   'side-three-planes'     : 'Volume Settings',
@@ -288,8 +290,15 @@ CONSTANTS.GEOMETRY = {
   "focus-marker-size": 3.0,
   // Backtick snap to the clickable object nearest the crosshair: it reaches
   // this far (mm) past the side views' frustum, and never past the maximum
-  "crosshair-snap-margin": 5,
-  "crosshair-snap-max-distance": 10,
+  "crosshair-snap-margin": 500,
+  "crosshair-snap-max-distance": 1000,
+  // `Radius Ratio`: the smallest radius (mm) it draws a contact at, by the
+  // contact's own radius, as [ own radius at least, smallest radius ] pairs,
+  // largest first; a contact smaller than all of them gets
+  // `electrode-radius-min`. Its log scale needs positive radii, which also keep
+  // the contact matrices invertible for picking
+  "electrode-radius-min-by-size": [ [ 0.5, 0.1 ], [ 0.05, 0.01 ] ],
+  "electrode-radius-min": 1e-4,
 };
 
 

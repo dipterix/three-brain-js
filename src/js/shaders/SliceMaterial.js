@@ -23,8 +23,13 @@ import {
 // Voxel indices to texture coordinates. Voxel centers sit at integer indices
 // (NIfTI), so voxel i covers [ i - 0.5, i + 0.5 ) and its texel is
 // [ i, i + 1 ) / N: a nearest lookup then reads the voxel at round( ijk ), as
-// the CPU readouts do (`DataCube.valueAtWorldPosition`, `getCrosshairValue`)
-const toTextureCoordinates = ( ijk, shape ) => ijk.add( 0.5 ).div( shape );
+// the CPU readouts do (`DataCube.valueAtWorldPosition`, `getCrosshairValue`).
+// The extra 0.001 voxel keeps a point that lies exactly on a boundary in the
+// voxel above it, as `Math.round` does: float noise in the interpolated lookup
+// would otherwise pick either side, and a different one as the camera moves.
+// A slice panel that draws one pixel per mm puts every pixel center on such a
+// boundary of a 1 mm volume
+const toTextureCoordinates = ( ijk, shape ) => ijk.add( 0.5 + 1e-3 ).div( shape );
 
 const safeNormalize = ( v ) =>
   select( length( v ).greaterThan( 1e-8 ), v.div( length( v ) ), vec3( 0.0 ) );

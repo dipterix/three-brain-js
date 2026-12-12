@@ -1,7 +1,7 @@
 import { CONSTANTS } from '../core/constants.js';
 import { FileDataHandler } from './FileDataHandler.js';
 import { gen_datacube2 } from '../geometry/datacube2.js';
-import { normalizeImageName, getColorFromFilename } from '../utility/normalizeImageName.js';
+import { normalizeImageName, getColorFromFilename } from '../utils/normalizeImageName.js';
 
 class VolumeHandler extends FileDataHandler {
 

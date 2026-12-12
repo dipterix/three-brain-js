@@ -6,7 +6,7 @@ import { GLSL3, Object3D, LineBasicMaterial, BufferGeometry, Data3DTexture, RedF
          UnsignedByteType, RawShaderMaterial, Vector3, DoubleSide, UniformsUtils,
          PlaneGeometry, Mesh, LineSegments, FloatType, Color } from 'three';
 import { SliceMaterial } from '../shaders/SliceMaterial.js';
-import { formatDataValue } from '../utility/formatDataValue.js';
+import { formatDataValue } from '../utils/formatDataValue.js';
 
 
 /* WebGL doesn't take transparency into consideration when calculating depth
@@ -102,6 +102,12 @@ class DataCube extends AbstractThreeBrainObject {
       }
       this.cubeShape = new Vector3().copy( niftiData.shape );
 
+      // the values as stored in the file, for the slice panels' footer:
+      // `cubeData` is a copy rescaled for drawing
+      this.imageData = niftiData.image;
+      this.imageSlope = niftiData.slope ?? 1;
+      this.imageIntercept = niftiData.intercept ?? 0;
+
       // scanRAS -> IJK
       world2UnderlayVoxel.copy( niftiData.affine ).invert();
       if( subjectData && typeof subjectData === "object" && subjectData.matrices ) {
@@ -120,6 +126,11 @@ class DataCube extends AbstractThreeBrainObject {
       this.cubeData = new Uint8Array(canvas.get_data('datacube_value_'+g.name, g.name, g.group.group_name));
       this.cubeShape = new Vector3().fromArray( canvas.get_data('datacube_dim_'+g.name, g.name, g.group.group_name) );
       world2UnderlayVoxel.set(1,0,0,128, 0,1,0,128, 0,0,1,128, 0,0,0,1);
+
+      // drawn as they are, so these are the values R passed
+      this.imageData = this.cubeData;
+      this.imageSlope = 1;
+      this.imageIntercept = 0;
     }
     this.dataTexture = new Data3DTexture(
       this.cubeData, this.cubeShape.x, this.cubeShape.y, this.cubeShape.z
@@ -274,10 +285,10 @@ class DataCube extends AbstractThreeBrainObject {
   }
 
   /**
-   * Underlay intensity at a world-space point, or undefined when the point
-   * falls outside the volume.
+   * Index into `cubeData` and `imageData` of the voxel at a world-space point,
+   * or undefined when the point falls outside the volume.
    */
-  valueAtWorldPosition( position ) {
+  _voxelIndexAt( position ) {
     if( !position || !this.world2UnderlayVoxel || !this.cubeData ) { return; }
 
     const ijk = tmpVec3.copy( position ).applyMatrix4( this.world2UnderlayVoxel );
@@ -286,7 +297,37 @@ class DataCube extends AbstractThreeBrainObject {
 
     if( i < 0 || i >= mx || j < 0 || j >= my || k < 0 || k >= mz ) { return; }
 
-    return this.cubeData[ i + mx * ( j + my * k ) ];
+    return i + mx * ( j + my * k );
+  }
+
+  /**
+   * Underlay intensity at a world-space point, or undefined when the point
+   * falls outside the volume.
+   */
+  valueAtWorldPosition( position ) {
+    const index = this._voxelIndexAt( position );
+    if( index === undefined ) { return; }
+    return this.cubeData[ index ];
+  }
+
+  /**
+   * The slice panels' footer while no volume is selected in `Voxel Type`: the
+   * intensity stored in the file at a world-space point, then the 0-1 value
+   * the slice is drawn from there, such as "110 (0.4314)"; empty outside the
+   * volume. Named after `DataCube2.getCrosshairValue`, which fills the footer
+   * when a volume is selected.
+   */
+  getCrosshairValue( position ) {
+    const index = this._voxelIndexAt( position );
+    if( index === undefined ) { return ""; }
+
+    const fileValue = this.imageData[ index ] * this.imageSlope + this.imageIntercept;
+
+    // the shader reads a byte texture as value / 255
+    let drawnValue = this.cubeData[ index ];
+    if( this.dataTexture.type === UnsignedByteType ) { drawnValue /= 255; }
+
+    return `${ formatDataValue( fileValue ) } (${ formatDataValue( drawnValue ) })`;
   }
 
   /**
@@ -348,6 +389,26 @@ class DataCube extends AbstractThreeBrainObject {
 
   pre_render({ target = CONSTANTS.RENDER_CANVAS.main } = {}){
 
+    // Only the depth of a plane follows the crosshair. Centered on it (the group
+    // rides in `crosshairGroup`), a plane's corners would land somewhere new on
+    // screen after every move, and the voxel lookup interpolated between them
+    // would shift with the GPU's sub-pixel snapping: nearest sampling then flips
+    // the pixels next to voxel boundaries, the whole slice when a panel draws
+    // one pixel per mm (zoom 1, 256 px or less) and every pixel center lies on a
+    // boundary. Centered on the foot of the world origin instead, each plane
+    // stays put within its slice (the float noise left at exact boundaries is
+    // settled in the lookup, see `toTextureCoordinates` in `SliceMaterial.js`).
+    // The main pass runs before the frame updates the world matrices, hence the
+    // update here
+    const parent = this.sliceXY.parent;
+    if( parent ) {
+      parent.updateWorldMatrix( true, false );
+      const origin = parent.worldToLocal( tmpVec3.set( 0, 0, 0 ) );
+      this.sliceXY.position.set( origin.x, origin.y, 0 );
+      this.sliceXZ.position.set( origin.x, 0, origin.z );
+      this.sliceYZ.position.set( 0, origin.y, origin.z );
+    }
+
     const sliceMode = this._canvas.get_state("sideCameraTrackMainCamera", "canonical");
     const crosshairQuaternion = this._canvas.crosshairGroup.quaternion;
     let megFilter = LinearFilter;
@@ -375,6 +436,15 @@ class DataCube extends AbstractThreeBrainObject {
       }
     }
     */
+
+    // In the side views the slice is the backdrop: drawn before everything
+    // else and writing no depth (below), it never covers what lies in the
+    // frustum. Electrode contacts (render order -500 and -501) would otherwise
+    // be drawn first, and the slice would cover the part of each contact
+    // behind it.
+    const sliceRenderOrder = target === CONSTANTS.RENDER_CANVAS.main ?
+      -1 : -CONSTANTS.MAX_RENDER_ORDER;
+    this.object.forEach(( slice ) => { slice.renderOrder = sliceRenderOrder; });
 
     const displayOverlay = this._canvas.get_state("voxelDisplay", "hidden");
     let useOverlay = false;

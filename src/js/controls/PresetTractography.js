@@ -19,7 +19,17 @@ function registerPresetTractography( ViewerControlCenter ){
 
     this.gui.addController(
       "Streamline Display", "all",
-      { args: Object.keys( displayLayers ), folderName: folderName })
+      {
+        args: Object.keys( displayLayers ), folderName: folderName,
+        tooltip : {
+          description : [
+            "Where the streamlines are drawn:",
+            "  - 'all': in the 3D view and the slice panels",
+            "  - 'main camera': in the 3D view only",
+            "  - 'side panels': in the slice panels only",
+          ].join("\n"),
+        },
+      })
       .onChange(v => {
         const layer = displayLayers[ v ] ?? CONSTANTS.LAYER_SYS_ALL_CAMERAS_7;
         this.canvas.set_state('streamline_display', layer);
@@ -32,7 +42,10 @@ function registerPresetTractography( ViewerControlCenter ){
     const defaultLinewidth = CONSTANTS.GEOMETRY["streamline-linewidth-factor"];
 
     const ctrlLinewidth = this.gui
-      .addController("Streamline Width", defaultLinewidth, {folderName: folderName})
+      .addController("Streamline Width", defaultLinewidth, {
+        folderName: folderName,
+        tooltip : { description : "Width of the streamlines." },
+      })
       .min(0).max(1.5).step(0.01)
       .onChange(v => {
         if( typeof v !== "number" || v <= 0.0 ) {
@@ -47,7 +60,10 @@ function registerPresetTractography( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       });
 
-    this.gui.addController("Streamline Opacity", 1.0, {folderName: folderName})
+    this.gui.addController("Streamline Opacity", 1.0, {
+      folderName: folderName,
+      tooltip : { description : "Opacity of the streamlines." },
+    })
       .min(0).max(1)
       .onChange(v => {
         if( typeof v !== "number" || v > 1.0 ) {
@@ -60,7 +76,13 @@ function registerPresetTractography( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       });
     
-    this.gui.addController("Line Length", { min : 0, max : 500 }, {folderName: folderName, type : "interval"})
+    this.gui.addController("Line Length", { min : 0, max : 500 }, {
+      folderName: folderName, type : "interval",
+      tooltip : {
+        description : "Show only streamlines whose length is in this range; the top of the " +
+          "slider means no upper limit.",
+      },
+    })
       .min(0).max(500).step(1)
       .onChange(v => {
         if ( !v ) { return; }
@@ -94,7 +116,13 @@ function registerPresetTractography( ViewerControlCenter ){
     //     this.canvas.needsUpdate = true;
     //   });
 
-    this.gui.addController("Line Retention", 0.0, {folderName: folderName})
+    this.gui.addController("Line Retention", 0.0, {
+      folderName: folderName,
+      tooltip : {
+        description : "Share of the streamlines to draw; fewer lines draw faster. At 0, a small " +
+          "sample is drawn.",
+      },
+    })
       .min(0.0).max(1).step(0.01)
       .onChange(v => {
         if( typeof v !== "number" || v < 0.01 ) {
@@ -114,7 +142,13 @@ function registerPresetTractography( ViewerControlCenter ){
     // throttled event, and each one asks for a render when it is done.
     this.gui.addController(
       "Line Simplify Factor", CONSTANTS.GEOMETRY["streamline-simplify-tolerance"],
-      {folderName: folderName})
+      {
+        folderName: folderName,
+        tooltip : {
+          description : "Simplify the streamline shapes so the viewer stays fast; 0 draws every " +
+            "point, higher values simplify more.",
+        },
+      })
       .min(0.0).max(CONSTANTS.GEOMETRY["streamline-simplify-tolerance-max"]).step(0.01)
       .onFinishChange(v => {
         this.canvas.setStreamlineSimplify({ tolerance : v });
@@ -146,7 +180,16 @@ function registerPresetTractography( ViewerControlCenter ){
         "Line Selector", 'none',
         {
           args: ['none', 'crosshair', 'active volume', 'electrode'],
-          folderName: folderName
+          folderName: folderName,
+          tooltip : {
+            description : [
+              "Highlight the streamlines that pass near a target; the others are drawn thinner:",
+              "  - 'none': no highlight",
+              "  - 'crosshair': near the crosshair",
+              "  - 'active volume': near the volume in Voxel Type",
+              "  - 'electrode': near the selected contact",
+            ].join("\n"),
+          }
         })
       .onChange(v => {
         if( typeof v !== 'string' ) { return; }
@@ -171,11 +214,20 @@ function registerPresetTractography( ViewerControlCenter ){
             this.canvas.needsUpdate = true;
           });
         }, {
-          folderName: folderName
+          folderName: folderName,
+          tooltip : {
+            description : "Refresh the highlighted streamlines after the target changed.",
+          }
         }
       );
 
-    this.gui.addController("Distance Threshold", 1, {folderName: folderName})
+    this.gui.addController("Distance Threshold", 1, {
+      folderName: folderName,
+      tooltip : {
+        description : "How close a streamline must come to the target to be highlighted; the top " +
+          "of the slider highlights all.",
+      },
+    })
       .min(0.1).max(15).step(0.1)
       .onChange(v => {
         if( typeof v !== 'number' ) { return; }
@@ -192,7 +244,10 @@ function registerPresetTractography( ViewerControlCenter ){
       });
 
 
-    this.gui.addController("Faded Linewidth", 1, {folderName: folderName})
+    this.gui.addController("Faded Linewidth", 1, {
+      folderName: folderName,
+      tooltip : { description : "Width of the streamlines that are not highlighted." },
+    })
       .min(0).max(1).step(0.1)
       .onChange(v => {
         if( typeof v !== 'number' ) { return; }

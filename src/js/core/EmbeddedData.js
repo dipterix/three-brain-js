@@ -5,19 +5,48 @@
  * worker, are base64'd into `<script type='text/plain' data-for='#<key>'>`
  * blocks, split into partitions so no single text node gets unwieldy. A page
  * like that is usually opened from disk, where its origin is opaque and nothing
- * can be fetched — so `#`-prefixed "URLs" are read from the document instead.
+ * can be fetched, so `#`-prefixed "URLs" are read from the document instead.
+ *
+ * The files of a viewer document dropped on a viewer (`ViewerApp.openDocument`)
+ * are read the same way, by key, but from memory: each document gets a key
+ * folder of its own, `#threebrain-drop-<n>/`, so its files never shadow the
+ * page's blocks, and the folder is let go as a whole.
  *
  * Nothing here assumes a document: both bundles import this module, and the
  * worker bundle has no DOM.
  */
 
-function embeddedBlockElements( key ) {
-  if( typeof document === "undefined" || !document ) { return []; }
-  return document.querySelectorAll(`script[data-for='${ key }']`);
+// key -> Blob, the blocks held in memory; main thread only
+const memoryBlocks = new Map();
+let folderCount = 0;
+
+/** A key folder no block uses yet, `#threebrain-drop-<n>/`. */
+function newEmbeddedFolder() {
+  folderCount++;
+  return `#threebrain-drop-${ folderCount }/`;
+}
+
+/** Holds `blob` in memory under `key`, which is then read before the page. */
+function registerEmbeddedBlob( key, blob ) {
+  memoryBlocks.set( key, blob );
+}
+
+/** Lets go of every block held in memory under the key folder `folder`. */
+function forgetEmbeddedBlobs( folder ) {
+  for( let key of [ ...memoryBlocks.keys() ] ) {
+    if( key.startsWith( folder ) ) { memoryBlocks.delete( key ); }
+  }
+}
+
+// `root`: the document to look in, this page's by default
+function embeddedBlockElements( key, root ) {
+  const $root = root ?? ( typeof document === "undefined" ? null : document );
+  if( !$root ) { return []; }
+  return $root.querySelectorAll(`script[data-for='${ key }']`);
 }
 
 function hasEmbeddedBlock( key ) {
-  return embeddedBlockElements( key ).length > 0;
+  return memoryBlocks.has( key ) || embeddedBlockElements( key ).length > 0;
 }
 
 /**
@@ -36,15 +65,21 @@ function isPlainTextPayload( key, mimeType ) {
 }
 
 /**
- * Reads an embedded block back into a `Blob`, or returns `null` when the page
- * carries no such block.
+ * Reads an embedded block back into a `Blob`, or returns `null` when there is
+ * no such block. A block held in memory comes first, as it is.
  *
  * @param key - the `data-for` attribute, including its leading `#`
  * @param mimeType - overrides the block's own `data-type`
  * @param binary - forces the byte-exact path, whatever the MIME type says
+ * @param root - reads the blocks of this document (a page parsed with
+ *   `DOMParser`) instead, and none held in memory
  */
-function decodeEmbeddedBlob( key, { mimeType, binary = false } = {} ) {
-  const elements = embeddedBlockElements( key );
+function decodeEmbeddedBlob( key, { mimeType, binary = false, root } = {} ) {
+  if( !root && memoryBlocks.has( key ) ) {
+    const blob = memoryBlocks.get( key );
+    return mimeType ? new Blob( [ blob ], { type : mimeType } ) : blob;
+  }
+  const elements = embeddedBlockElements( key, root );
   if( elements.length === 0 ) { return null; }
 
   const blockType = elements[0].getAttribute("data-type");
@@ -72,4 +107,7 @@ function decodeEmbeddedBlob( key, { mimeType, binary = false } = {} ) {
   return new Blob( dataArrays, { type : type } );
 }
 
-export { hasEmbeddedBlock, decodeEmbeddedBlob };
+export {
+  hasEmbeddedBlock, decodeEmbeddedBlob,
+  newEmbeddedFolder, registerEmbeddedBlob, forgetEmbeddedBlobs,
+};

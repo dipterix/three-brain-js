@@ -101,6 +101,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_VISIBILITY,
         name    : 'Visibility',
         folderName : folderName,
+        description : [
+          "Choose which contacts are shown:",
+          "  - 'all visible': all of them",
+          "  - 'threshold only': hide those outside the threshold",
+          "  - 'hide inactives': also hide those without data",
+          "  - 'hidden': none",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( visibleChoices.indexOf( controllerElectrodeVisiblility.getValue() ) + 1) % visibleChoices.length;
@@ -130,6 +137,12 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_SHAPE,
         name    : 'Electrode Shape',
         folderName : folderName,
+        description : [
+          "Change how electrode models (such as an sEEG shaft) are shown:",
+          "  - 'prototype+sphere': the model and its contacts",
+          "  - 'prototype': the model only",
+          "  - 'contact-only': the contacts only",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( elecShapeOptions.indexOf( elecShapeCtrl.getValue() ) + 1) % elecShapeOptions.length;
@@ -140,7 +153,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
     });
 
     this.gui
-      .addController( 'Prototype Cutoff', 70, { folderName : folderName } )
+      .addController( 'Prototype Cutoff', 70, {
+        folderName : folderName,
+        tooltip : {
+          description : "Draw each electrode model only up to this length, so long leads do not " +
+            "clutter the view; 0 draws the whole model.",
+        },
+      } )
       .min(0).max(500).step(1)
       .onChange(( v ) => {
         this.canvas.set_state( 'electrode_prototype_length_cutoff', v );
@@ -148,6 +167,24 @@ function registerPresetElectrodes( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       })
       .setValue(70);
+
+    // the insulation between a prototype's contacts; its lead past the last
+    // contact is drawn at most 0.4 and never more opaque than this
+    this.gui
+      .addController( 'Insulation Opacity', 0.78, {
+        folderName : folderName,
+        tooltip : {
+          description : "Opacity of an electrode model's insulation, the shaft between its " +
+            "contacts.",
+        },
+      } )
+      .min( 0 ).max( 1 ).decimals( 2 )
+      .onChange(( v ) => {
+        this.canvas.set_state( 'electrode_insulation_opacity', v );
+        this.broadcast();
+        this.canvas.needsUpdate = true;
+      })
+      .setValue( 0.78 );
 
     this.canvas.set_state("outline_state", "auto");
     const outlineOptions = ["auto", "on", "active only", "off"];
@@ -168,6 +205,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ELEC_OUTLINE,
         name    : 'Outlines',
         folderName : folderName,
+        description : [
+          "Draw outlines around the contacts:",
+          "  - 'auto': when the surfaces are see-through",
+          "  - 'on': always",
+          "  - 'active only': on contacts with data",
+          "  - 'off': never",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( outlineOptions.indexOf( controllerElectrodeOutline.getValue() ) + 1) % outlineOptions.length;
@@ -179,7 +223,17 @@ function registerPresetElectrodes( ViewerControlCenter ){
 
     const translucentOptions = ["contact-only", "none", "contact+outline"];
     const controllerElectrodeTranslucent = this.gui.addController( 'Translucent', "contact+outline",
-                      { args : translucentOptions, folderName : folderName } )
+                      {
+                        args : translucentOptions, folderName : folderName,
+                        tooltip : {
+                          description : [
+                            "Whether surfaces in front hide the contacts:",
+                            "  - 'contact+outline': they hide the contacts and their outlines",
+                            "  - 'contact-only': they hide the contacts; the outlines show through",
+                            "  - 'none': the contacts show through the surfaces",
+                          ].join("\n"),
+                        },
+                      } )
       .onChange(( v ) => {
         switch ( v ) {
           case "none":
@@ -216,7 +270,10 @@ function registerPresetElectrodes( ViewerControlCenter ){
 
     this.canvas.set_state('electrode_label', { scale : 2, visible : false, labelType : "None" });
     this.gui
-      .addController('Text Scale', 1.5, { folderName : folderName })
+      .addController('Text Scale', 1.5, {
+        folderName : folderName,
+        tooltip : { description : "Size of the contact labels (Electrode Text)." },
+      })
       .min( 1 ).max( 6 ).decimals( 1 )
       .onChange((v) => {
         this.updateElectrodeText({ scale : v });
@@ -240,6 +297,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_TOGGLE_ELEC_LABEL_VISIBILITY,
         name    : 'Electrode Text',
         folderName : folderName,
+        description : [
+          "Change the text next to each contact:",
+          "  - 'None': no text",
+          "  - 'channel_numbers': channel numbers",
+          "  - 'label_prefix': label prefixes",
+          "  - 'device_name': device names",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         const currentIndex = electrodeTextOptions.indexOf( controllerElectrodeText.getValue() );
@@ -256,10 +320,32 @@ function registerPresetElectrodes( ViewerControlCenter ){
       ctrlKey   : false,
       altKey    : false,
       metaKey   : false,
+      // also covers the Shift+` rewind binding below
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_SNAP_NEAREST_CLICKABLE,
+        name       : 'Snap crosshair to nearest electrode / rewind',
+        folderName : folderName,
+        description : "Move the crosshair to the nearest contact and select it; ~ moves " +
+          "the crosshair back. In localization mode, the backtick key adds a " +
+          "contact instead.",
+      },
       callback  : ( event ) => {
         const intent = this.canvas.get_state( "backtickIntent", "snap-nearest-clickable" );
         if( intent !== "snap-nearest-clickable" ) { return; }
         this.canvas.snapCrosshairToNearestClickable();
+      }
+    });
+
+    this.bindKeyboard({
+      codes     : CONSTANTS.KEY_SNAP_NEAREST_CLICKABLE,
+      shiftKey  : true,
+      ctrlKey   : false,
+      altKey    : false,
+      metaKey   : false,
+      callback  : ( event ) => {
+        const intent = this.canvas.get_state( "backtickIntent", "snap-nearest-clickable" );
+        if( intent !== "snap-nearest-clickable" ) { return; }
+        this.canvas.rewindCrosshair();
       }
     });
 
@@ -276,7 +362,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
 
     const folderName = CONSTANTS.FOLDERS[ 'electrode-mapping' ];
     const controllerMapElectrodes = this.gui
-      .addController('Map Electrodes', false, { folderName : folderName })
+      .addController('Map Electrodes', false, {
+        folderName : folderName,
+        tooltip : {
+          description : "Move the contacts from each subject's brain onto the template brain " +
+            "shown.",
+        },
+      })
       .onChange((v) => {
         this.canvas.switch_subject( '/', { 'map_template': v });
         if( v ){
@@ -295,7 +387,14 @@ function registerPresetElectrodes( ViewerControlCenter ){
       });
 
     this.gui.addController('Surface Mapping', 'sphere.reg',
-                            { args : ['sphere.reg', 'mni305', 'mni305+shift', 'mni305.affine', 'no mapping'], folderName : folderName })
+                            {
+                              args : ['sphere.reg', 'mni305', 'mni305+shift', 'mni305.affine', 'no mapping'], folderName : folderName,
+                              tooltip : {
+                                description : "How contacts on the brain surface are moved to " +
+                                  "the template: by the folds of the cortex ('sphere.reg') or by " +
+                                  "MNI305 coordinates (the 'mni305' choices).",
+                              },
+                            })
       .onChange((v) => {
         this.canvas.switch_subject( '/', { 'map_type_surface': v });
         this.broadcast();
@@ -303,14 +402,27 @@ function registerPresetElectrodes( ViewerControlCenter ){
       });
 
     this.gui.addController('Volume Mapping', 'mni305',
-                            { args : ['mni305', 'mni305.affine+fix.target', 'mni305.affine', 'sphere.reg', 'no mapping'], folderName : folderName })
+                            {
+                              args : ['mni305', 'mni305.affine+fix.target', 'mni305.affine', 'sphere.reg', 'no mapping'], folderName : folderName,
+                              tooltip : {
+                                description : "How the other contacts, inside the brain, are " +
+                                  "moved to the template, usually by MNI305 coordinates.",
+                              },
+                            })
       .onChange((v) => {
         this.canvas.switch_subject( '/', { 'map_type_volume': v });
         this.broadcast();
         this.canvas.needsUpdate = true;
       });
 
-    this.gui.addController('Projection Threshold', 30, { folderName : folderName })
+    this.gui.addController('Projection Threshold', 30, {
+      folderName : folderName,
+      tooltip : {
+        description : "With 'sphere.reg', electrode models farther than this from the surface " +
+          "are mapped by MNI305 coordinates instead; the top of the slider maps them all by " +
+          "'sphere.reg'.",
+      },
+    })
       .min(0).max(30).step(0.1)
       .onChange((v) => {
         this.canvas.set_state( 'electrodeProjectionThreshold' , v );
@@ -321,7 +433,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
     this.canvas.set_state( 'electrodeProjectionThreshold' , 30 );
 
     this.gui.addController('Target Surface', 'auto',
-                            { args : surfaceTypeChoices, folderName : folderName })
+                            {
+                              args : surfaceTypeChoices, folderName : folderName,
+                              tooltip : {
+                                description : "Which template surface the surface contacts are " +
+                                  "placed on; 'auto' follows Surface Type.",
+                              },
+                            })
       .onChange((v) => {
         this.canvas.set_state( 'map_surface_target' , v );
         this.canvas.switch_subject( '/' );
@@ -345,7 +463,10 @@ function registerPresetElectrodes( ViewerControlCenter ){
   ViewerControlCenter.prototype.addPreset_display_highlights = function(){
     const folderName = CONSTANTS.FOLDERS['highlight-selection'] || 'Data Visualization';
 
-    this.gui.addController('Highlight Box', true, { folderName : folderName })
+    this.gui.addController('Highlight Box', true, {
+      folderName : folderName,
+      tooltip : { description : "Draw a box around the selected object." },
+    })
       .onChange((v) => {
         this.canvas.set_state( 'highlight_disabled', !v );
         this.canvas.focusObject( this.canvas.object_chosen );
@@ -353,7 +474,13 @@ function registerPresetElectrodes( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       });
 
-    this.gui.addController('Info Text', true, { folderName : folderName })
+    this.gui.addController('Info Text', true, {
+      folderName : folderName,
+      tooltip : {
+        description : "Show details of the selected object, such as its name and value, on the " +
+          "viewer.",
+      },
+    })
       .onChange((v) => {
         this.canvas.set_state( 'info_text_disabled', !v );
         this.broadcast();

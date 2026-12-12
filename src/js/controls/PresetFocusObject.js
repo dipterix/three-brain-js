@@ -1,6 +1,6 @@
 import { CONSTANTS } from '../core/constants.js';
 
-// Order matters: `⇧F` steps through these, and the strings are the R-facing
+// Order matters: `Shift+F` steps through these, and the strings are the R-facing
 // controller values, so they must stay stable.
 const FOCUS_OBJECT_TYPES = [ 'all', 'surface mesh', '2D slice', '3D voxel', 'streamline' ];
 
@@ -40,11 +40,6 @@ function registerPresetFocusObject( ViewerControlCenter ){
     // seed the canvas so a pick before any user interaction still has a type
     this.canvas.set_state( 'focusModeObjectType', controller.getValue() );
 
-    controller.tooltip(
-      'Hold F and click to focus an object of this type; ⇧F cycles the type',
-      CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE
-    );
-
     // `F` held enables focus mode.
     //
     // `shiftKey: false` so it does not also fire for the cycle binding below.
@@ -83,7 +78,7 @@ function registerPresetFocusObject( ViewerControlCenter ){
       ]
     });
 
-    // `⇧F` cycles the type
+    // `Shift+F` cycles the type
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_CYCLE_FOCUS_TYPE,
       shiftKey  : true,
@@ -91,6 +86,21 @@ function registerPresetFocusObject( ViewerControlCenter ){
       altKey    : false,
       metaKey   : false,
       metaIsCtrl: false,
+      // the key text `f/Shift+F` also covers the hold-`F` binding above
+      tooltip   : {
+        key        : CONSTANTS.TOOLTIPS.KEY_CYCLE_FOCUS_TYPE,
+        name       : 'Focus Object Type',
+        folderName : folderName,
+        description : [
+          "Hold f and click an object to show its name and value. F changes " +
+          "what f can pick:",
+          "  - 'all': any object",
+          "  - 'surface mesh': brain surfaces",
+          "  - '2D slice': the MRI slices",
+          "  - '3D voxel': the volume",
+          "  - 'streamline': fiber tracts",
+        ].join("\n"),
+      },
       callback  : () => {
         const current = FOCUS_OBJECT_TYPES.indexOf( controller.getValue() );
         const next = ( current + 1 ) % FOCUS_OBJECT_TYPES.length;

@@ -113,7 +113,10 @@
   width: 100%;
 }
 
-.threejs-control .tp-rotv {
+/* the cheatsheet modal (`Cheatsheet.js`) sits outside the panel and takes the
+ * same theme */
+.threejs-control .tp-rotv,
+.threejs-brain-cheatsheet {
   /* --tp-base-font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", monospace; */
   --tp-base-font-family: monospace, 'Lucida Grande', sans-serif;
   --tp-base-border-radius: 12px;
@@ -153,7 +156,8 @@
   width: 100%;
 }
 
-.threejs-brain-canvas.dark-viewer .threejs-control .tp-rotv {
+.threejs-brain-canvas.dark-viewer .threejs-control .tp-rotv,
+.threejs-brain-canvas.dark-viewer .threejs-brain-cheatsheet {
   --tp-base-background-color: #32405e;
   --tp-container-background-color: #713154;
   --tp-container-background-color-hover: #7d3a5f;
@@ -270,6 +274,100 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+}
+
+/* The search box under the logo (`PresetControllerSearch.js`) and its list of
+ * matches. It sits inside the panel, so it takes the panel's theme, light or
+ * dark. */
+.threejs-control .threejs-control-search {
+  position: relative;
+  padding: var(--cnt-vp, 4px) var(--cnt-hp, 4px) 0 var(--cnt-hp, 4px);
+  line-height: 1.35;
+}
+/* looks like the panel's own text boxes */
+.threejs-control .threejs-control-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--cnt-usz, 20px);
+  margin: 0;
+  padding: 0 var(--bld-hp, 4px);
+  border: 0;
+  border-radius: var(--tp-blade-border-radius, 2px);
+  outline: none;
+  background-color: var(--tp-input-background-color);
+  color: var(--tp-input-foreground-color);
+  font: inherit;
+  line-height: var(--cnt-usz, 20px);
+}
+.threejs-control .threejs-control-search input:hover {
+  background-color: var(--tp-input-background-color-hover);
+}
+.threejs-control .threejs-control-search input:focus {
+  background-color: var(--tp-input-background-color-focus);
+}
+.threejs-control .threejs-control-search input::placeholder {
+  color: var(--tp-input-foreground-color);
+  opacity: 0.6;
+}
+/* the list floats over the folders under the box, like Tweakpane's own pop-ups,
+ * and above the keyboard-shortcut badges (z-index 1); its max height, to the
+ * bottom of the viewer, is set when it opens, and it scrolls past that */
+.threejs-control .threejs-control-search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  margin-top: var(--cnt-usp, 4px);
+  padding: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--tp-base-background-color);
+  border-radius: var(--tp-blade-border-radius, 2px);
+  border: 1px solid var(--tp-blade-foreground-color);
+  box-shadow: 0 2px 4px var(--tp-base-shadow-color);
+}
+/* a match: its name, and its description under it. The active match, the one
+ * Enter picks, takes the theme's active shade (its hover shade is too faint on
+ * the light panel); the one under the pointer takes the lighter hover shade */
+.threejs-control .threejs-control-search-result {
+  padding: 3px var(--bld-hp, 4px);
+  border-radius: var(--tp-blade-border-radius, 2px);
+  color: var(--tp-label-foreground-color);
+  cursor: pointer;
+}
+.threejs-control .threejs-control-search-result:hover {
+  background-color: var(--tp-container-background-color-hover);
+}
+.threejs-control .threejs-control-search-result.active {
+  background-color: var(--tp-container-background-color-active);
+}
+.threejs-control .threejs-control-search-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* muted like the descriptions in `Controller details`, keeping their line
+ * breaks, and cut to two lines with an ellipsis: the row's hover text has all
+ * of it */
+.threejs-control .threejs-control-search-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 1px;
+  opacity: 0.8;
+  font-size: 0.92em;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+/* "No matching controls", "N more: keep typing to narrow" */
+.threejs-control .threejs-control-search-note {
+  padding: 3px var(--bld-hp, 4px);
+  color: var(--tp-label-foreground-color);
+  opacity: 0.7;
 }
 
 
@@ -500,6 +598,269 @@
   font-size: 1em;
   padding: 0.3em 1.2em;
   cursor: pointer;
+}
+
+/* Cheatsheet (`Controller details`, `Bookmark Settings`): see-through, over
+ * the whole viewer (the control panel is z-index 10), in the panel's theme
+ * colors (see `.tp-rotv`); the blur keeps the panel's text behind from
+ * colliding with the list. */
+.threejs-brain-cheatsheet {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2em;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--tp-base-background-color) 85%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--tp-container-foreground-color);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.threejs-brain-cheatsheet-content {
+  width: 100%;
+  max-width: 1100px;
+  max-height: 100%;
+  overflow: auto;
+}
+
+.threejs-brain-cheatsheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.3em;
+  font-weight: 600;
+  margin-bottom: 0.8em;
+}
+
+.threejs-brain-cheatsheet-header button {
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1.4em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Groups flow down the columns, like a printed index, so one long group does
+ * not leave the other columns half empty. A group of up to 12 rows stays
+ * whole; a longer one may go on at the top of the next column. */
+.threejs-brain-cheatsheet-groups {
+  columns: 230px;
+  column-gap: 2em;
+}
+
+.threejs-brain-cheatsheet-groups > section {
+  break-inside: avoid;
+  margin-bottom: 1.2em;
+}
+
+/* the heading and 13 rows or more */
+.threejs-brain-cheatsheet-groups > section:has(> :nth-child(14)) {
+  break-inside: auto;
+}
+
+.threejs-brain-cheatsheet h4 {
+  margin: 0 0 0.4em 0;
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--tp-label-foreground-color);
+  /* never alone at the foot of a column */
+  break-after: avoid;
+}
+
+.threejs-brain-cheatsheet-row {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 0.6em;
+  align-items: baseline;
+  margin-bottom: 0.25em;
+  break-inside: avoid;
+}
+
+/* an item without keys */
+.threejs-brain-cheatsheet-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* colored like the key badges in the panel (`[viewer-tooltip]:before`) */
+.threejs-brain-cheatsheet kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: 0.25em;
+  padding: 0 0.3em;
+  border-radius: 0.25em;
+  background-color: var(--tp-label-foreground-color);
+  color: var(--tp-base-background-color);
+  font-family: monospace;
+  text-align: center;
+}
+
+.threejs-brain-cheatsheet-description {
+  margin: -0.4em 0 1.2em 0;
+  opacity: 0.8;
+}
+
+/* `Controller details`: under the intro line, the box that narrows the list
+ * to the controllers with keyboard shortcuts; the rest of its look comes from
+ * the bookmark dialog's box rules below */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter {
+  margin-top: 0.4em;
+}
+
+/* an item's description, under its name: muted like the sheet's description,
+ * keeping its line breaks and the indent of its "  - 'value': ..." lines */
+.threejs-brain-cheatsheet-item-description {
+  margin-top: 0.15em;
+  opacity: 0.8;
+  font-size: 0.92em;
+  white-space: pre-wrap;
+}
+
+/* A sheet with descriptions (`Controller details`) gets wider columns, and its
+ * groups, now long, may go on in the next column between two rows, so the
+ * columns come out even. Other sheets (Bookmark Settings) keep the rules
+ * above. */
+.threejs-brain-cheatsheet-groups:has(.threejs-brain-cheatsheet-item-description) {
+  columns: 340px;
+}
+
+.threejs-brain-cheatsheet-groups:has(.threejs-brain-cheatsheet-item-description) > section {
+  break-inside: auto;
+}
+
+.threejs-brain-cheatsheet-row:has(.threejs-brain-cheatsheet-item-description) {
+  margin-bottom: 0.7em;
+}
+
+/* an item with an `onClick` callback */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* the label color is the text color in the light theme, so the underline
+ * also turns solid */
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link:hover,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-link:focus-visible {
+  color: var(--tp-label-foreground-color);
+  text-decoration-style: solid;
+}
+
+/* The bookmark dialog (`PresetBookmark.js`): a cheatsheet whose rows are
+ * checkboxes, a name box, the bookmark link and a copy button, in the panel's
+ * theme colors. The `Controller details` filter box shares the box rules. */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  cursor: pointer;
+  /* rows in a subfolder sit under its name; `--depth` is how deep */
+  margin-left: calc(var(--depth, 0) * 1.4em);
+}
+
+/* a folder's box, in the group heading or a subfolder heading row */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-folder {
+  font-weight: 600;
+  color: var(--tp-label-foreground-color);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-check input,
+.threejs-brain-cheatsheet .threejs-brain-cheatsheet-filter input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--tp-label-foreground-color);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-field {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 0.2em 0.5em;
+  border: none;
+  border-radius: 4px;
+  outline: none;
+  background: var(--tp-input-background-color);
+  color: var(--tp-input-foreground-color);
+  font: inherit;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name:hover {
+  background: var(--tp-input-background-color-hover);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-name:focus {
+  background: var(--tp-input-background-color-focus);
+}
+
+/* the link to drag to the bookmarks bar, and the copy button */
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link,
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy {
+  justify-self: start;
+  padding: 0.2em 0.8em;
+  border: none;
+  border-radius: 4px;
+  background: var(--tp-button-background-color);
+  color: var(--tp-button-foreground-color);
+  font: inherit;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link {
+  font-weight: 600;
+  text-decoration: none;
+  cursor: grab;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy {
+  cursor: pointer;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-link:hover,
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy:hover {
+  background: var(--tp-button-background-color-hover);
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-copy:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.threejs-brain-cheatsheet .threejs-brain-bookmark-hint {
+  opacity: 0.8;
+}
+
+/* a control's label (or its button, when it has no label) flashed by
+ * `EnhancedGUIController.highlight()`, in the panel's theme colors. No start
+ * or end keyframe: the flash starts from and returns to the element's own
+ * colors, so a button keeps its background. */
+.threejs-control .threejs-control-highlight {
+  border-radius: 4px;
+  animation: threejs-control-highlight 0.6s ease-in-out 3;
+}
+
+@keyframes threejs-control-highlight {
+  50% {
+    background-color: var(--tp-container-background-color-active);
+    box-shadow: inset 0 0 0 2px var(--tp-label-foreground-color);
+  }
 }
 
 

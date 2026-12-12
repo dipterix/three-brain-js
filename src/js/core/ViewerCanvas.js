@@ -25,6 +25,7 @@ import { StorageCache } from './StorageCache.js';
 import { CanvasEvent } from './events.js';
 import { CONSTANTS } from './constants.js';
 import { createMainRendererInterface, createSideRendererInterface } from './createRenderer.js';
+import { VolumePass } from './VolumePass.js';
 import { Compass, BasicCompass } from '../geometry/compass.js';
 import { GeometryFactory } from './GeometryFactory.js';
 import { NamedLut } from './NamedLut.js';
@@ -32,9 +33,9 @@ import { RulerHelper } from '../geometry/RulerHelper.js';
 import { SpriteMarker } from '../geometry/SpriteMarker.js';
 
 // Utility
-import { asArray } from '../utility/asArray.js';
-import { asColor, invertColor, colorLuma } from '../utility/color.js';
-import { extractLink } from '../utility/extractLink.js';
+import { asArray } from '../utils/asArray.js';
+import { asColor, invertColor, colorLuma } from '../utils/color.js';
+import { extractLink } from '../utils/extractLink.js';
 import { get_or_default, as_Matrix4, set_visibility, set_display_mode } from '../utils.js';
 
 import { getThreeBrainInstance } from '../geometry/abstract.js';
@@ -275,11 +276,15 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     // Add crosshair for side-canvas
     // generate crosshair
+    // Each line runs this far (mm) from the crosshair, so it crosses the whole
+    // side view: a panel wider than tall sees +-128 mm times its width over
+    // height around the volume's center at zoom 1
+    const crosshairHalfLength = 1024;
   	this.crosshairGroup = new Object3D();
   	const crosshairGeometryLR = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( -256, 0, 0 ), new Vector3( - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ),
-  	    new Vector3( CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ), new Vector3( 256, 0, 0 )
+  	    new Vector3( -crosshairHalfLength, 0, 0 ), new Vector3( - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ),
+  	    new Vector3( CONSTANTS.GEOMETRY["crosshair-gap-half"], 0, 0 ), new Vector3( crosshairHalfLength, 0, 0 )
   	  ]);
   	const crosshairMaterialLR = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -293,8 +298,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     const crosshairGeometryPA = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( 0, -256, 0 ), new Vector3( 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ),
-  	    new Vector3( 0, CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ), new Vector3( 0, 256, 0 )
+  	    new Vector3( 0, -crosshairHalfLength, 0 ), new Vector3( 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ),
+  	    new Vector3( 0, CONSTANTS.GEOMETRY["crosshair-gap-half"], 0 ), new Vector3( 0, crosshairHalfLength, 0 )
   	  ]);
   	const crosshairMaterialPA = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -308,8 +313,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     const crosshairGeometryIS = new BufferGeometry()
   	  .setFromPoints([
-  	    new Vector3( 0, 0, -256 ), new Vector3( 0, 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"] ),
-  	    new Vector3( 0, 0, CONSTANTS.GEOMETRY["crosshair-gap-half"] ), new Vector3( 0, 0, 256 )
+  	    new Vector3( 0, 0, -crosshairHalfLength ), new Vector3( 0, 0, - CONSTANTS.GEOMETRY["crosshair-gap-half"] ),
+  	    new Vector3( 0, 0, CONSTANTS.GEOMETRY["crosshair-gap-half"] ), new Vector3( 0, 0, crosshairHalfLength )
   	  ]);
   	const crosshairMaterialIS = new LineBasicMaterial({
       color: 0x00ff00, transparent: true, depthTest : false
@@ -340,6 +345,7 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.crossArrowHelper.visible = false;
     this.scene.add( this.crossArrowHelper );
     this._crosshairPosition = new Vector3();
+    this._previousCrosshairPosition = new Vector3();
 
     // For rulers
     this.rulerHelper = new RulerHelper( 0xff0000 );
@@ -387,9 +393,13 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.$mainGLCanvas = this.mainRendererInterface.canvas;
     this.mainRendererInterface.setPixelRatio( this.pixel_ratio[0] );
     this.mainRendererInterface.setSize( width, height );
-  	this.main_renderer.autoClear = false; // Manual update so that it can render two scenes
   	// transparent background if the bg is white
   	this.mainRendererInterface.setClearColor( this.background_color, 0.0 );
+
+    // Ray-marched volumes (`DataCube2`) are drawn into a target of their own
+    // before the main view's pass; created before any volume, which needs its
+    // textures (see `VolumePass`)
+    this.volumePass = new VolumePass({ rendererInterface : this.mainRendererInterface });
 
     this.main_canvas.appendChild( this.domElement );
     this.main_canvas.appendChild( this.$mainGLCanvas );
@@ -1415,6 +1425,7 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.sideCanvasList.coronal.dispose();
     this.sideCanvasList.axial.dispose();
     this.sideCanvasList.sagittal.dispose();
+    this.volumePass.dispose();
     this.main_renderer.dispose();
 
   }
@@ -1593,6 +1604,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
   setSliceCrosshair({x, y, z, immediate = true, centerCrosshair = false} = {}) {
 
+    const prevPosition = this._tmpVec3.copy( this._crosshairPosition );
+
     // set sagittal
     if( typeof x === "number" ) {
       if( x > 128 ) { x = 128; }
@@ -1613,49 +1626,69 @@ class ViewerCanvas extends ThrottledEventDispatcher {
       if( z < -128 ) { z = -128; }
       this._crosshairPosition.z = z;
     }
+
+    if ( prevPosition.distanceToSquared( this._crosshairPosition ) > 0.0001 ) {
+      this._previousCrosshairPosition.copy( prevPosition );
+    }
+
     this.crosshairGroup.position.copy( this._crosshairPosition );
     this.crosshairCompass.position.copy( this._crosshairPosition );
     this.crossArrowHelper.position.copy( this._crosshairPosition );
-
-    // Calculate datacube2 crosshair label/values
-    // get active datacube2
-    let crosshairText = "";
-    const datacube2Instance = this.get_state( "activeDataCube2Instance" )
-    if( datacube2Instance && datacube2Instance.isDataCube2 ) {
-      crosshairText = datacube2Instance.getCrosshairValue( this._crosshairPosition );
-    }
-
-    // this.sideCanvasList.coronal.setFooter( crosshairText );
-    // this.sideCanvasList.axial.setFooter( crosshairText );
-    // this.sideCanvasList.sagittal.setFooter( crosshairText );
 
     this.dispatch({
       type : "viewerApp.canvas.setSliceCrosshair",
       data : {
         x : x, y : y, z : z,
         center: centerCrosshair,
-        text: crosshairText
+        text: this.getCrosshairText()
       },
       immediate : true
     });
     this.needsUpdate = true;
   }
+
+  /**
+   * The slice panels' footer: the value at the crosshair of the volume
+   * selected in `Voxel Type`, or, with none selected, of the MRI slices.
+   */
+  getCrosshairText() {
+    const volume = this.get_state( "activeDataCube2Instance" );
+    if( volume && volume.isDataCube2 ) {
+      return volume.getCrosshairValue( this._crosshairPosition );
+    }
+    const slices = this.get_state( "activeSliceInstance" );
+    if( slices && slices.isDataCube ) {
+      return slices.getCrosshairValue( this._crosshairPosition );
+    }
+    return "";
+  }
+
+  rewindCrosshair({ centerCrosshair = true } = {}) {
+    const v = this._previousCrosshairPosition;
+    this.setSliceCrosshair({
+      x : v.x,
+      y : v.y,
+      z : v.z,
+      centerCrosshair : centerCrosshair,
+    });
+  }
+
   setCrosshairGap(size = 0) {
     const halfSize = size > 0 ? (size / 2.) : 0;
 
-    // -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256, 0, 0
+    // -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024, 0, 0
     const chLRPosAttr = this.crosshairGroup.LR.geometry.getAttribute("position");
     chLRPosAttr.array[ 3 ] = -halfSize;
     chLRPosAttr.array[ 6 ] = halfSize;
     chLRPosAttr.needsUpdate = true;
 
-    // 0, -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256, 0
+    // 0, -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024, 0
     const chPAPosAttr = this.crosshairGroup.PA.geometry.getAttribute("position");
     chPAPosAttr.array[ 4 ] = -halfSize;
     chPAPosAttr.array[ 7 ] = halfSize;
     chPAPosAttr.needsUpdate = true;
 
-    // 0, 0, -256, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 256
+    // 0, 0, -1024, 0, 0, -halfSize, 0, 0, halfSize, 0, 0, 1024
     const chISPosAttr = this.crosshairGroup.IS.geometry.getAttribute("position");
     chISPosAttr.array[ 5 ] = -halfSize;
     chISPosAttr.array[ 8 ] = halfSize;
@@ -1899,7 +1932,8 @@ class ViewerCanvas extends ThrottledEventDispatcher {
         const cell = layout.slices[ type ];
         sideCanvas.locked = true;
         sideCanvas.setDimension({
-          width   : cell.size,
+          width   : cell.width,
+          height  : cell.height,
           offsetX : cell.left,
           offsetY : cell.top
         });
@@ -2289,6 +2323,58 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.needsUpdate = true;
   }
 
+  /**
+   * Sizes electrode contacts by a continuous variable (`Radius Value`). A value
+   * at `range[0]` draws its contact with radius `ratio[0]`, one at `range[1]`
+   * with `ratio[1]`, and the middle value the middle radius; on each side of
+   * the middle the log of the radius is linear in the value, and outside the
+   * range it clamps. Ratios are radii in mm, or multiples of each contact's own
+   * radius when `relative`; no contact goes below the smallest radius its own
+   * radius allows (`CONSTANTS.GEOMETRY["electrode-radius-min-by-size"]`).
+   * Without a variable or a `ratio`, contacts keep their own radii.
+   *
+   * Fields left out keep their stored value; `range: null`, or a new variable
+   * without a range, takes the variable's default range. Stored for electrodes
+   * created later.
+   */
+  setElectrodeRadius({ variable, range, ratio, relative } = {}) {
+    const isPair = ( x ) => Array.isArray( x ) && x.length === 2 && x.every( Number.isFinite );
+    const config = {
+      variable  : "[None]",
+      range     : null,
+      ratio     : null,
+      relative  : false,
+      ...this.get_state( 'electrode_radius' ),
+    };
+    if( typeof variable === "string" && variable !== config.variable ) {
+      config.variable = variable;
+      if( range === undefined ) { range = null; }
+    }
+    if( range !== undefined ) { config.range = range; }
+    if( ratio !== undefined ) { config.ratio = ratio; }
+    if( typeof relative === "boolean" ) { config.relative = relative; }
+
+    if( !isPair( config.ratio ) ) { config.ratio = null; }
+    const cmap = this.colorMaps.get( config.variable );
+    if( cmap && cmap.isContinuous ) {
+      if( !isPair( config.range ) ) {
+        config.range = [ cmap._defaultMinV, cmap._defaultMaxV ];
+      }
+    } else {
+      config.variable = "[None]";
+      config.range = null;
+    }
+
+    this.set_state( 'electrode_radius', config );
+    this.dispatch({
+      type : "viewerApp.electrodes.radiusChanged",
+      data : config,
+      immediate : true
+    });
+    this.needsUpdate = true;
+    return config;
+  }
+
   switch_media( name ){
     this.video_canvas._playing = false;
     this.video_canvas.pause();
@@ -2474,10 +2560,6 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     // Do not change flags, wait util the state come back to normal
     if(_width <= 10 || _height <= 10) { return; }
 
-    // double-buffer to make sure depth renderings
-    //this.main_renderer.setClearColor( renderer_colors[0], 0.0 );
-    this.mainRendererInterface.clear();
-
     this._mainCameraPositionNormalized.copy( this.mainCamera.position ).normalize();
 
     // set electrode outline clearcoat value
@@ -2515,6 +2597,9 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     this.set_state( "electrode_clearcoat", outlineThreshold );
     this.set_state( "electrode_outline_active_only", outlineActiveOnly );
 
+    // a volume the main view shows asks for it again in its `pre_render()`
+    this.volumePass.requested = false;
+
     // Pre render all meshes
     this.mesh.forEach((m) => {
       const inst = m.userData.instance;
@@ -2549,7 +2634,9 @@ class ViewerCanvas extends ThrottledEventDispatcher {
 
     });
 
-    // this.main_renderer.clear();
+    // the volumes first, into their own target, which the main view's pass then
+    // composites (see `VolumePass`)
+    this.volumePass.render( this.scene, this.mainCamera );
     this.mainRendererInterface.render( this.scene, this.mainCamera );
 
     // A capture request (see `_onCaptureOnce`): the picture just drawn
@@ -3314,7 +3401,7 @@ class ViewerCanvas extends ThrottledEventDispatcher {
         ],
       });
 
-      // group_data: Object { template_subject: "cvs_avg35_inMNI152", surface_type: "pial", subject_code: "mni152_c", … }
+      // group_data: Object { template_subject: "cvs_avg35_inMNI152", surface_type: "pial", subject_code: "mni152_c", ... }
     }
   }
 

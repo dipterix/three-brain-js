@@ -60,23 +60,24 @@ class EnhancedGUIController {
    * @param type     "number" | "string" | "boolean" | "option" | "color" | "function"
    * @param options  `args` (choices for "option") and anything else addController passed
    */
-  constructor({ folder, name, object, type, choices } = {}) {
+  constructor({ folder, name, object, type, choices, moreArgs = {} } = {}) {
     this._folder = folder;
     this._name = name;
     this._type = type;
 
     this.object = object;
     this.property = name;
+    this.moreArgs = moreArgs;
 
     // lil-gui type flags; read by StageTransition and ViewerControlCenter
-    this._isColor    = type === "color";
-    this._isSelector = type === "option";
-    this._isNumber   = type === "number";
-    this._isString   = type === "string";
-    this._isBool     = type === "boolean";
-    this._isFunction = type === "function";
-    this._isGraph    = type === "linegraph";
-    this._isInterval = type === "interval";
+    this._isColor     = type === "color";
+    this._isSelector  = type === "option";
+    this._isNumber    = type === "number";
+    this._isString    = type === "string";
+    this._isBool      = type === "boolean";
+    this._isFunction  = type === "function";
+    this._isGraph     = type === "linegraph";
+    this._isInterval  = type === "interval";
 
     // params Tweakpane needs at creation time, mutated by min/max/step/options
     this._label    = name;
@@ -125,7 +126,7 @@ class EnhancedGUIController {
   }
 
   _bindingParams( index ) {
-    const params = { label: this._label, index: index };
+    const params = { label: this._label, index: index, ...this.moreArgs };
 
     if( this._hidden )   { params.hidden = true; }
     if( this._disabled ) { params.disabled = true; }
@@ -143,7 +144,7 @@ class EnhancedGUIController {
       return params;
     }
 
-    if( this._type === "string" ) {
+    if( this._isString ) {
       params.view = TEXT_VIEW;
       return params;
     }
@@ -464,7 +465,10 @@ class EnhancedGUIController {
       if( this._$graphLabel ) { this._$graphLabel.textContent = label; }
       return this;
     }
-    if( "label" in this._blade ) {
+    if( this._type === "function" && "title" in this._blade ) {
+      // a button shows its name on the button itself, as in lil-gui
+      this._blade.title = label;
+    } else if( "label" in this._blade ) {
       this._blade.label = label;
     } else {
       this._rebuild();
@@ -506,6 +510,38 @@ class EnhancedGUIController {
     return this;
   }
 
+  /**
+   * Opens the folders down to this row (the panel itself included), scrolls
+   * the row into view and flashes its label, so the user can find it.
+   */
+  highlight() {
+    let wasClosed = false;
+    for( let folder = this._folder; folder; folder = folder.parent ) {
+      if( folder._closed ) {
+        wasClosed = true;
+        folder.open();
+      }
+    }
+    // Tweakpane folds in 0.2s; until then the row is clipped and the panel
+    // cannot scroll to it
+    setTimeout( () => {
+      const $row = this.domElement;
+      $row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      // a full-width button has an empty, hidden label (`.tp-lblv-nol`) and
+      // shows its name on the button, which then flashes instead
+      const $el = [ ...$row.querySelectorAll( '.tp-lblv_l, .tp-btnv_b' ) ]
+        .find( $e => $e.offsetWidth > 0 ) ?? $row;
+      // restart the flash if it is still running
+      $el.classList.remove( 'threejs-control-highlight' );
+      void $el.offsetWidth;
+      $el.classList.add( 'threejs-control-highlight' );
+      $el.addEventListener( 'animationend', () => {
+        $el.classList.remove( 'threejs-control-highlight' );
+      }, { once: true } );
+    }, wasClosed ? 250 : 0 );
+    return this;
+  }
+
   destroy() {
     this._folder._forgetController( this );
     // the plot holds a ResizeObserver on its own element
@@ -522,18 +558,19 @@ class EnhancedGUIController {
     if( typeof text !== "string" ) { text = this._name; }
     if( typeof this._tooltipKey === "string" ) {
       $el.setAttribute( 'viewer-tooltip', this._tooltipKey );
-      text = `${ text } [keyboard shortcut: ${ this._tooltipKey }]`;
+      // its own line, so it does not trail the last line of a description
+      text = `${ text }\n[keyboard shortcut: ${ this._tooltipKey }]`;
     }
     $el.setAttribute( 'data-toggle', "tooltip" );
     $el.setAttribute( 'title', text );
     return text;
   }
 
-  tooltip( text, key ) {
-    if( typeof text !== "string" ) {
-      text = this._blade.element.getAttribute('title') || this._name;
+  tooltip( description, key ) {
+    if( typeof description !== "string" ) {
+      description = this._blade.element.getAttribute('title') || this._name;
     }
-    this._tooltipText = text;
+    this._tooltipText = description;
     if( typeof key === "string" ) { this._tooltipKey = key; }
     return this._applyTooltip();
   }

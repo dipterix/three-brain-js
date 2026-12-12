@@ -30,7 +30,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       .setValue( initialDisplay );
 
     const viewLayoutCtrl = this.gui.addController(
-      'View Layout', "3dview", {
+      "View Layout", "3dview", {
         args: VIEW_LAYOUTS, folderName: folderName
       })
       .onChange((v) => {
@@ -52,11 +52,16 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       metaKey   : false,
       tooltip   : {
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_VIEW_LAYOUT,
-        name    : 'View Layout',
+        name    : "View Layout",
         folderName : folderName,
+        description : [
+          "Switch the layout:",
+          "  - '3dview': the 3D view alone",
+          "  - '2x2 (ITKSnap style)': the 3D view and the three slices",
+        ].join("\n"),
       },
       callback  : () => {
-        const idx = ( VIEW_LAYOUTS.indexOf( viewLayoutCtrl.getValue() ) + 1 ) % VIEW_LAYOUTS.length;
+        let idx = VIEW_LAYOUTS.indexOf( viewLayoutCtrl.getValue() ) === 0 ? 1 : 0;
         viewLayoutCtrl.setValue( VIEW_LAYOUTS[ idx ] );
       }
     });
@@ -71,6 +76,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_SIDE_PANEL,
         name    : 'Show Panels',
         folderName : folderName,
+        description : "Show or hide the slice panels.",
       },
       callback  : ( event ) => {
         const oldval = sidePanelCtrl.getValue();
@@ -79,7 +85,10 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     });
 
     this.gui.addController(
-      'Slice Brightness', 0.0, { folderName: folderName })
+      'Slice Brightness', 0.0, {
+        folderName: folderName,
+        tooltip : { description : "Brightness of the MRI slices." },
+      })
       .min(-1).max(1).step(0.01)
       .onChange((v) => {
         this.canvas.set_state("sliceBrightness", v);
@@ -88,7 +97,10 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       })
 
     this.gui.addController(
-      'Slice Contrast', 0.0, { folderName: folderName })
+      'Slice Contrast', 0.0, {
+        folderName: folderName,
+        tooltip : { description : "Contrast of the MRI slices." },
+      })
       .min(-1).max(1).step(0.01)
       .onChange((v) => {
         this.canvas.set_state("sliceContrast", v);
@@ -97,7 +109,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       })
 
     this.gui.addController(
-      'Slice Mask', 0.0, { folderName: folderName })
+      'Slice Mask', 0.0, {
+        folderName: folderName,
+        tooltip : {
+          description : "Make the dark parts of the slices see-through: the higher, the more is " +
+            "hidden.",
+        },
+      })
       .min(0).max(1).step(0.005)
       .onChange((v) => {
         this.canvas.set_state("sliceMaskThrehsold", v);
@@ -148,6 +166,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_SLICE_MODE,
         name    : 'Slice Mode',
         folderName : folderName,
+        description : [
+          "Change how the slices are oriented:",
+          "  - 'canonical': along the anatomical axes",
+          "  - 'line-of-sight': facing you",
+          "  - 'snap-to-electrode': along the selected electrode",
+          "  - 'column-row-slice': along the image grid of the volume",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let selectedIndex = ( sliceModeOptions.indexOf( controllerSliceMode.getValue() ) + 1) % sliceModeOptions.length;
@@ -160,7 +185,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     this.gui
       .addController(
         'Radiographic View', false,
-        { folderName: folderName })
+        {
+          folderName: folderName,
+          tooltip : {
+            description : "Show the slice panels in radiological convention: the patient's right " +
+              "on the screen's left.",
+          },
+        })
       .onChange(v => {
         const radiographic = v === true ? true : false
         this.canvas.set_state("sideCameraRadiographic", radiographic);
@@ -170,7 +201,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     this.canvas.set_state("sideCameraRadiographic", false);
 
 
-    this.gui.addController( 'Crosshair Gap', 0.0, { folderName: folderName })
+    this.gui.addController( 'Crosshair Gap', 0.0, {
+      folderName: folderName,
+      tooltip : {
+        description : "Leave a gap in the middle of the crosshair so it does not cover the spot; " +
+          "the largest value hides the crosshair.",
+      },
+    })
       .min(0).max(50).step(1)
       .onChange(v => {
         if ( typeof v === "number" && v >= 0 && v < 100 ) {
@@ -193,7 +230,12 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
       this.canvas.resetSideCanvas( sideCameraZoom, sidePanelWidth, sidePanelOffset );
     };
     const resetController = this.gui.addController(
-      'Reset Slice Canvas', resetSidePanels, { folderName: folderName });
+      'Reset Slice Canvas', resetSidePanels, {
+        folderName: folderName,
+        tooltip : {
+          description : "Put the slice panels back to their starting size, position and zoom.",
+        },
+      });
 
     // reset first
     resetSidePanels();
@@ -254,7 +296,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Crosshair ScanRAS', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "Scanner (T1 MRI) RAS coordinate"
+          tooltip : { description : "Scanner (T1 MRI) RAS coordinate" }
         })
       .onChange(v => {
 
@@ -278,7 +320,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Crosshair tkrRAS', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "FreeSurfer tk-registered surface RAS coordinate"
+          tooltip : { description : "FreeSurfer tk-registered surface RAS coordinate" }
         })
       .onChange(v => {
 
@@ -297,7 +339,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         'Affine MNI152', "0.00, 0.00, 0.00",
         {
           folderName: folderName,
-          tooltip : "MNI152 coordinate with affine transform (coarse estimate)"
+          tooltip : { description : "MNI152 coordinate with affine transform (coarse estimate)" }
         })
       .onChange(v => {
 
@@ -353,6 +395,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_OVERLAY_CORONAL,
         name    : 'Overlay Coronal',
         folderName : folderName,
+        description : "Show or hide the coronal slice in the 3D view.",
       },
       callback  : () => {
         const _v = controllerOverlayCoronal.getValue();
@@ -369,6 +412,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_MOVE_CORONAL,
         name    : 'Coronal (P - A)',
         folderName : folderName,
+        description : "Move the coronal slice anterior (e) or posterior (E).",
       },
       callback  : ( event ) => {
         const _v = controllerCoronal.getValue();
@@ -391,6 +435,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_OVERLAY_AXIAL,
         name    : 'Overlay Axial',
         folderName : folderName,
+        description : "Show or hide the axial slice in the 3D view.",
       },
       callback  : () => {
         const _v = controllerOverlayAxial.getValue();
@@ -407,6 +452,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_MOVE_AXIAL,
         name    : 'Axial (I - S)',
         folderName : folderName,
+        description : "Move the axial slice superior (q) or inferior (Q).",
       },
       callback  : ( event ) => {
         const _v = controllerAxial.getValue();
@@ -429,6 +475,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_OVERLAY_SAGITTAL,
         name    : 'Overlay Sagittal',
         folderName : folderName,
+        description : "Show or hide the sagittal slice in the 3D view.",
       },
       callback  : () => {
         const _v = controllerOverlaySagittal.getValue();
@@ -445,6 +492,7 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_MOVE_SAGITTAL,
         name    : 'Sagittal (L - R)',
         folderName : folderName,
+        description : "Move the sagittal slice right (w) or left (W).",
       },
       callback  : ( event ) => {
         const _v = controllerSagittal.getValue();
@@ -467,7 +515,13 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     };
 
     // show electrodes trimmed
-    this.gui.addController("Frustum", { min : -1, max : 1 }, { folderName : folderName, type : "interval" })
+    this.gui.addController("Frustum", { min : -1, max : 1 }, {
+      folderName : folderName, type : "interval",
+      tooltip : {
+        description : "How far in front of and behind each slice the slice panels show contacts " +
+          "and other objects.",
+      },
+    })
       .min(-15).max(15).step(0.1)
       .onChange(v => {
         if ( !v ) { return; }

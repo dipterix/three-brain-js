@@ -2,30 +2,34 @@
  * Where the 3D view and the three slice panels go, for each view layout.
  *
  * `3dview` is the classic arrangement: the 3D view fills the viewer and the
- * slice panels float over its left edge. The `sliceview-*` layouts tile the
- * view instead. Slice panels are always square, because the side cameras see
- * a fixed +-128 mm at aspect 1. The 3D panel is landscape or square, because a
- * tall 3D canvas overflows its text and lets the legend cover the objects;
- * the one exception is the stacked featured layout, where a full-height 3D
- * panel is worth it (it is never narrower than 2:3).
+ * slice panels float over its left edge. The other layouts tile the view
+ * instead. The two-by-two layout splits it into four equal quarters, so its
+ * slice panels take the viewer's shape (a side camera shows the 256 mm field
+ * across a panel's shorter side, see `SideCanvas`), and its 3D quarter is tall
+ * in a portrait viewer. The other tiled layouts keep square slice panels and a
+ * landscape or square 3D panel, because a tall 3D canvas overflows its text
+ * and lets the legend cover the objects; the one exception is the stacked
+ * featured layout, where a full-height 3D panel is worth it (it is never
+ * narrower than 2:3).
  *
  * Kept free of three.js so it can be checked in node.
  */
 
 const VIEW_LAYOUTS = [
   "3dview",
-  "sliceview-flat",
-  "sliceview-axial",
-  "sliceview-coronal",
-  "sliceview-sagittal",
-  "sliceview-twobytwo",
+  "2x2 (ITKSnap style)",
+  "axial-focused",
+  "coronal-focused",
+  "sagittal-focused",
+  "flat-layout",
 ];
 
 // the order the small panels of a featured layout are stacked in
 const SLICE_ORDER = [ "axial", "sagittal", "coronal" ];
 
-function square( left, top, size ) {
-  return { left: left, top: top, size: size };
+// a slice panel's place; square unless a height is given
+function cell( left, top, width, height = width ) {
+  return { left: left, top: top, width: width, height: height };
 }
 
 function layout3D( width, height ) {
@@ -41,33 +45,28 @@ function layoutFlat( width, height ) {
   const s = Math.floor( Math.min( width / 4, height ) ),
         top = Math.floor( ( height - s ) / 2 );
   return {
-    mode   : "sliceview-flat",
+    mode   : "flat-layout",
     main   : { left: 3 * s, top: top, width: width - 3 * s, height: s },
     slices : {
-      axial    : square( 0, top, s ),
-      coronal  : square( s, top, s ),
-      sagittal : square( 2 * s, top, s ),
+      axial    : cell( 0, top, s ),
+      coronal  : cell( s, top, s ),
+      sagittal : cell( 2 * s, top, s ),
     },
   };
 }
 
-// axial and sagittal on top, coronal below axial, the 3D view below sagittal
+// axial and sagittal on top, coronal below axial, the 3D view below sagittal,
+// each in a quarter of the view
 function layoutTwoByTwo( width, height ) {
-  const s = Math.floor( Math.min( width / 2, height / 2 ) ),
-        left = Math.floor( ( width - 2 * s ) / 2 ),
-        top = Math.floor( ( height - 2 * s ) / 2 );
+  const w = Math.floor( width / 2 ),
+        h = Math.floor( height / 2 );
   return {
-    mode   : "sliceview-twobytwo",
-    main   : {
-      left   : left + s,
-      top    : top + s,
-      width  : Math.min( width - left - s, Math.floor( 1.5 * s ) ),
-      height : s,
-    },
+    mode   : "2x2 (ITKSnap style)",
+    main   : { left: w, top: h, width: width - w, height: height - h },
     slices : {
-      axial    : square( left, top, s ),
-      sagittal : square( left + s, top, s ),
-      coronal  : square( left, top + s, s ),
+      axial    : cell( 0, 0, w, h ),
+      sagittal : cell( w, 0, width - w, h ),
+      coronal  : cell( 0, h, w, height - h ),
     },
   };
 }
@@ -88,9 +87,9 @@ function layoutFeatured( featured, width, height ) {
       mode   : `sliceview-${ featured }`,
       main   : { left: 3 * n, top: 0, width: width - 3 * n, height: height },
       slices : {
-        [ first ]    : square( 0, 0, n ),
-        [ second ]   : square( 0, n, n ),
-        [ featured ] : square( n, 0, 2 * n ),
+        [ first ]    : cell( 0, 0, n ),
+        [ second ]   : cell( 0, n, n ),
+        [ featured ] : cell( n, 0, 2 * n ),
       },
     };
   }
@@ -100,9 +99,9 @@ function layoutFeatured( featured, width, height ) {
       mode   : `sliceview-${ featured }`,
       main   : { left: 2 * s, top: 0, width: width - 2 * s, height: height },
       slices : {
-        [ first ]    : square( 0, 0, s ),
-        [ second ]   : square( s, 0, s ),
-        [ featured ] : square( 0, s, 2 * s ),
+        [ first ]    : cell( 0, 0, s ),
+        [ second ]   : cell( s, 0, s ),
+        [ featured ] : cell( 0, s, 2 * s ),
       },
     };
   }
@@ -115,9 +114,9 @@ function layoutFeatured( featured, width, height ) {
  * @param {number} height height of the view area in CSS pixels
  * @returns {{ mode: string, view: { width: number, height: number },
  *   main: { left: number, top: number, width: number, height: number },
- *   slices: null | Object<string, { left: number, top: number, size: number }> }}
+ *   slices: null | Object<string, { left: number, top: number, width: number, height: number }> }}
  *   `mode` is the layout actually used: a featured layout narrower than 4:3
- *   falls back to `sliceview-twobytwo`. `slices` is `null` in `3dview`, where
+ *   falls back to `2x2 (ITKSnap style)`. `slices` is `null` in `3dview`, where
  *   the panels keep their floating positions. `view` is the size the layout
  *   was computed for.
  */
@@ -126,19 +125,19 @@ function computeViewLayout( mode, width, height ) {
   height = Math.floor( height );
   let layout;
   switch ( mode ) {
-    case "sliceview-flat":
+    case "flat-layout":
       layout = layoutFlat( width, height );
       break;
-    case "sliceview-axial":
+    case "axial-focused":
       layout = layoutFeatured( "axial", width, height );
       break;
-    case "sliceview-coronal":
+    case "coronal-focused":
       layout = layoutFeatured( "coronal", width, height );
       break;
-    case "sliceview-sagittal":
+    case "sagittal-focused":
       layout = layoutFeatured( "sagittal", width, height );
       break;
-    case "sliceview-twobytwo":
+    case "2x2 (ITKSnap style)":
       layout = layoutTwoByTwo( width, height );
       break;
     default:

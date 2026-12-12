@@ -5,8 +5,8 @@ import {
 } from 'three/webgpu';
 import {
   Fn, If, Discard, select, uniform, texture, varying, attribute, uv, materialReference,
-  positionGeometry, normalGeometry, diffuseColor, depth,
-  vec2, vec3, vec4, float, abs, dot, normalize, length, mix, any, greaterThan, lessThan
+  positionGeometry, normalGeometry, diffuseColor, depth, frontFacing,
+  vec2, vec3, vec4, float, abs, dot, normalize, length, min, mix, any, greaterThan, lessThan
 } from 'three/tsl';
 import {
   PLACEHOLDER_TEXTURE, textureBindingKey, nearPlaneOrigin, fragmentDepth
@@ -18,15 +18,27 @@ import {
  *   - darken towards the silhouette (`darken`), or paint it black as an outline
  *     (`useOutline`), optionally only on contacts with values;
  *   - color a prototype through its data texture (`useDataTexture`), drawing
- *     the lead outside the texture translucent gray, up to `setMaxRenderLength`;
+ *     its insulation (the texels no contact writes) at `setInsulationOpacity`
+ *     and the lead outside the texture gray, at most 0.4 and never more opaque
+ *     than the insulation, up to `setMaxRenderLength`; below
+ *     `INSULATION_SEE_THROUGH`, its back faces are mixed half-way to gray;
  *   - hide contacts without values (`setHideInactives`; needs the per-instance
  *     `instanceActive` attribute, `useInactiveAlpha`);
  *   - draw in front of everything, or only their outlines (`setTranslucent`);
  *   - have three re-upload them when `uniforms` change (`ElectrodeMaterialObserver`).
  *
  * The silhouette test uses the geometry's own positions and normals, before an
- * `InstancedMesh`'s instance matrices, like the GLSL patch did.
+ * `InstancedMesh`'s instance matrices, like the GLSL patch did, but per
+ * fragment rather than per vertex.
  */
+
+/**
+ * Below this `Insulation Opacity`, a prototype's shaft also shows its far side
+ * in the main view (`Electrode.pre_render` draws it double-sided; the side
+ * views always do), and the shader mixes its back faces half-way to gray to
+ * tell the far side from the near one.
+ */
+const INSULATION_SEE_THROUGH = 0.3;
 
 /**
  * The uniforms as the shader reads them. three shares one shader between
@@ -44,6 +56,7 @@ function electrodeUniformNodes( uniforms ) {
     darken            : materialReference( 'uniforms.darken.value', 'float' ),
     tangent           : materialReference( 'uniforms.tangent.value', 'vec3' ),
     maxLength         : materialReference( 'uniforms.maxLength.value', 'float' ),
+    insulationOpacity : materialReference( 'uniforms.insulationOpacity.value', 'float' ),
   };
 }
 
@@ -119,7 +132,11 @@ class ElectrodeMaterialObserver extends NodeMaterialObserver {
 
 }
 
-// Per-vertex terms, in model coordinates
+// Silhouette terms, in model coordinates. `reflectProd` is formed per fragment
+// from the interpolated normal and camera ray: formed at the vertices, it would
+// be linear across each face, and on a coarse mesh the outline's inner edge
+// would run in straight segments across the faces. The orthographic cameras
+// make the ray linear in the position, so interpolating it is exact.
 function createElectrodeVaryings( u ) {
   // the camera ray to this vertex; along a shaft (`tangent`), only its part
   // across the shaft, so the shaft's silhouette runs along its length
@@ -128,7 +145,7 @@ function createElectrodeVaryings( u ) {
   const rayAcross = select( hasTangent, cameraRay.sub( u.tangent.mul( dot( cameraRay, u.tangent ) ) ), cameraRay );
   return {
     // 1 facing the camera, 0 at the silhouette
-    reflectProd             : varying( abs( dot( normalize( normalGeometry ), normalize( rayAcross ) ) ) ),
+    reflectProd             : abs( dot( normalize( varying( normalGeometry ) ), normalize( varying( rayAcross ) ) ) ),
     positionAlongTrajectory : varying( select( hasTangent, dot( positionGeometry, u.tangent ), float( 0.0 ) ) ),
   };
 }
@@ -165,6 +182,10 @@ function makeElectrodeMaterial( SuperClass ) {
         // -Inf ~ -0: show all
         // 0 ~ l: show max of l
         maxLength         : uniform( -1 ),
+
+        // alpha of a prototype's insulation (`Insulation Opacity`); the lead
+        // outside the data texture is drawn at most 0.4 and never above it
+        insulationOpacity : uniform( 0.78 ),
       };
       this._uniformNodes = electrodeUniformNodes( this.uniforms );
       this._varyings = createElectrodeVaryings( this._uniformNodes );
@@ -259,6 +280,11 @@ function makeElectrodeMaterial( SuperClass ) {
       this.uniforms.maxLength.value = len;
     }
 
+    setInsulationOpacity( opacity ) {
+      if( typeof opacity !== "number" || isNaN( opacity ) ) { return; }
+      this.uniforms.insulationOpacity.value = Math.min( Math.max( opacity, 0 ), 1 );
+    }
+
     setModelDirection( dir ) {
       this.uniforms.tangent.value.copy( dir ).normalize();
     }
@@ -315,13 +341,28 @@ function makeElectrodeMaterial( SuperClass ) {
 
         if( useDataTexture ) {
           const vUv = uv();
-          color.mulAssign( u.dataTexture.sample( vUv ) );
+          const texel = u.dataTexture.sample( vUv );
+          color.mulAssign( texel );
 
-          // the lead outside the texture: translucent gray, cut at `maxLength`
+          // insulation: `Electrode.updateColors()` writes contacts and markers
+          // at alpha 255 over a fill of 200, so a texel below 255 is insulation
+          If( texel.a.lessThan( 0.99 ), () => {
+            color.a.assign( u.insulationOpacity );
+          } );
+
+          // the lead outside the texture: translucent gray, at most 0.4 and
+          // never more opaque than the insulation, cut at `maxLength`
           If( any( greaterThan( vUv, vec2( 1.0001 ) ) ).or( any( lessThan( vUv, vec2( -0.0001 ) ) ) ), () => {
             const beyondCutoff = u.maxLength.greaterThan( 0.0 )
               .and( abs( positionAlongTrajectory ).greaterThan( u.maxLength ) );
-            color.assign( vec4( vec3( 0.78125 ), select( beyondCutoff, 0.0, 0.4 ) ) );
+            color.assign( vec4( vec3( 0.78125 ), select( beyondCutoff, 0.0, min( u.insulationOpacity, 0.4 ) ) ) );
+          } );
+
+          // see-through shaft: its far side, seen through the near one, is
+          // mixed half-way to gray (before lighting, which lights a back face
+          // like a front one)
+          If( frontFacing.not().and( u.insulationOpacity.lessThan( INSULATION_SEE_THROUGH ) ), () => {
+            color.rgb.assign( mix( color.rgb, vec3( 0.5 ), 0.5 ) );
           } );
         }
 
@@ -390,4 +431,4 @@ const ElectrodeBasicMaterial = makeElectrodeMaterial( MeshBasicNodeMaterial );
 
 const ElectrodePhysicalMaterial = makeElectrodeMaterial( MeshPhysicalNodeMaterial );
 
-export { ElectrodeBasicMaterial, ElectrodePhysicalMaterial };
+export { ElectrodeBasicMaterial, ElectrodePhysicalMaterial, INSULATION_SEE_THROUGH };

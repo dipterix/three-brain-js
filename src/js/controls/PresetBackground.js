@@ -25,7 +25,10 @@ function registerPresetBackground( ViewerControlCenter ){
 
     const controller = this.gui.addController(
       'Background Color', '#FFFFFF',
-      { isColor : true, folderName: folderName }
+      {
+        isColor : true, folderName: folderName,
+        tooltip : { description : "Color of the viewer background." },
+      }
     )
       .onChange((v) => {
         this.canvas.setBackground({ color : v });
