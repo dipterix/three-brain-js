@@ -172,6 +172,8 @@ class ViewerWrapper {
 
     // Bind the viewer to the wrapper, so that the wrapper can be used to get the viewer
     this.$viewerWrapper.threeBrainViewerApp = this.viewer;
+    // and the viewer to this wrapper, which keeps its data (`ViewerApp.openDocument`)
+    this.$viewerWrapper.threeBrainViewerWrapper = this;
 
     this.cacheViewer();
     this.initialized = true;
@@ -204,8 +206,9 @@ class ViewerWrapper {
 
 
     // the viewer's root element, which `createViewer()` made and the removed
-    // container held until now
+    // container held until now; this wrapper keeps the viewer's data from now on
     this.$viewerWrapper = this.viewer.$wrapper;
+    this.$viewerWrapper.threeBrainViewerWrapper = this;
     if( this.viewerMode ) {
       this.$viewerWrapper.style.height = '100vh';
       this.$viewerWrapper.style.width = '100vw';

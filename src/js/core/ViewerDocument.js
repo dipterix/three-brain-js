@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { asArray } from '../utils/asArray.js';
+import { base64ToBytes } from '../utils/base64.js';
 import { decodeEmbeddedBlob } from './EmbeddedData.js';
 import { ControllerBookmarkPlugin } from '../plugins/ControllerBookmarkPlugin.js';
 import { ElectrodeCoordinateHandler } from '../formats/ElectrodeCoordinateHandler.js';
@@ -13,6 +14,17 @@ import { ElectrodeCoordinateHandler } from '../formats/ElectrodeCoordinateHandle
  * (HTML)" (`formats/exportViewerHTML.js`) writes one into the page it saves,
  * and that page applies it when it loads (`ViewerApp.updateData`, through
  * `settings.document`).
+ *
+ * "Download Viewer (JSON)" (`exportViewerJSON`) writes the same document as a
+ * file of its own: indented, `format` first and `assets` last, each asset's
+ * bytes inline as `data` in place of `src`, and `widget.settings.worker_script`
+ * null (no worker travels in it).
+ *
+ * A saved page, or its JSON, dropped on a viewer opens in it:
+ * `ViewerDocument.read` takes the document and its bytes out of the file
+ * without running anything in it, and `ViewerApp.openDocument` hands the
+ * viewer the document's scene as new startup data, which clears what the
+ * viewer showed.
  *
  *   {
  *     "format"    : "threebrain.document",
@@ -105,7 +117,8 @@ import { ElectrodeCoordinateHandler } from '../formats/ElectrodeCoordinateHandle
  * The fields are meant to translate to and from NiiVue's document
  * (`NVDocument`, niivue 0.69.0, `packages/niivue/src/nvdocument.ts` and
  * `nvserializer.ts` at https://github.com/niivue/niivue/tree/63f1dbc2) with
- * nothing left over. From NiiVue:
+ * nothing left over. From NiiVue (the plan; nothing reads a NiiVue document
+ * yet):
  *
  *   title, previewImageDataURL
  *     -> title, preview
@@ -133,28 +146,53 @@ import { ElectrodeCoordinateHandler } from '../formats/ElectrodeCoordinateHandle
  *     -> extensions.niivue; chained measurements also as state.ruler
  *   customData -> extensions.niivue
  *
- * To NiiVue:
+ * To NiiVue, as "Download NiiVue Document (NVD)" writes it
+ * (`formats/exportNVDocument.js`): what the viewer shows, with every field of
+ * NiiVue's document, in scanner RAS (through the target subject's
+ * `tkrRAS_Scanner`):
  *
- *   scene.base
- *     -> volume files to encodedImageBlobs, surfaces to meshesString, scene
- *        electrodes to a connectome and shaft meshes
- *   assets + layers
- *     -> read by NiiVue's own loaders (NIfTI, MGZ, FreeSurfer, GIfTI, TCK,
- *        TRK); electrode tables to a connectome; value and color map tables
- *        to node colors
- *   state.controllers
- *     -> opts and per-image options where NiiVue has them; the crosshair to
- *        sceneData.crosshairPos
- *   state.camera, state.sliceZoom
- *     -> sceneData azimuth, elevation, volScaleMultiplier, pan2Dxyzmm[3]
- *   state.ruler -> completedMeasurements, completedAngles
- *   electrodes
- *     -> connectome nodes; shafts as meshes (prototype geometry through its
- *        transform)
- *   scene.subjects -> the tkrRAS to scanner RAS step for all of the above
  *   title, preview -> title, previewImageDataURL
- *   the whole document without the asset bytes
- *     -> customData, so a document that went through NiiVue comes back whole
+ *   the volume files of scene.base, bytes unchanged
+ *     -> encodedImageBlobs + imageOptionsArray, in gray: the slice volume
+ *        first (NiiVue's background), then the others, at opacity 1 when the
+ *        viewer shows them as a volume, else 0
+ *   dropped volumes (layers VolumeHandler took)
+ *     -> images after those: opacity from `Opacity - X` (0 when
+ *        `Visibility - X` is hidden), cal_min and cal_max from
+ *        `Clipping Min - X` and `Clipping Max - X`, colormap gray when
+ *        `Color Mode - X` is discrete, else warm
+ *   surfaces (scene and dropped) and electrode shafts
+ *     -> meshesString: pts (each vertex through its object's world matrix),
+ *        tris, one rgba255 color, opacity, visible
+ *   dropped streamlines
+ *     -> meshesString fibers: pts, offsetPt0, fiberColor "Fixed" (one color)
+ *   electrode contacts (scene, dropped and localized)
+ *     -> one connectome per subject: a node per contact at its center,
+ *        sizeValue its radius as drawn (0, which NiiVue leaves out, when its
+ *        electrode is hidden), one node color; no edges
+ *   state.camera -> sceneData azimuth, elevation, volScaleMultiplier (zoom)
+ *   the crosshair
+ *     -> sceneData.crosshairPos: a fraction of the background's box, as
+ *        NiiVue's mm2frac gives it (the box turned to RAS axes)
+ *   state.sliceZoom -> sceneData.pan2Dxyzmm: [ 0, 0, 0, the largest zoom ]
+ *   Background Color -> opts.backColor
+ *   the slice panels shown -> opts.sliceType multiplanar, with the 3D view
+ *     (multiplanarShowRender always); else render. opts.meshThicknessOn2D
+ *     0.5: a slice panel shows surfaces near its slice, as the viewer draws
+ *     their cross-sections, not whole over the image
+ *   state.ruler
+ *     -> completedMeasurements (each segment) and completedAngles (each two
+ *        segments), on the axial slice through the crosshair
+ *   sceneData.gamma, clipPlanes, clipPlaneDepthAziElevs -> NiiVue's defaults
+ *   labels, encodedDrawingBlob, meshOptionsArray, imageOptionsMap -> empty
+ *   the whole document without the asset bytes -> customData
+ *
+ * Only the volume files go to NiiVue as files; surfaces, shafts and
+ * streamlines go as numbers. Not carried: per-vertex surface colors (curvature,
+ * annotations, values), atlas label colors, contact colors and values, the
+ * camera's roll and 3D pan, a zoom per slice panel, and streamline filters;
+ * `customData` keeps them as the viewer had them, but without the bytes the
+ * document cannot be opened again from the NiiVue document alone.
  */
 
 const FORMAT = "threebrain.document";
@@ -217,6 +255,80 @@ class ViewerDocument {
     this.layers = this.layers.filter(( layer ) => {
       return !layer.handlers.some(( handler ) => handlerNames.includes( handler ));
     });
+  }
+
+  /**
+   * Reads a saved viewer: a page "Download Viewer (HTML)" wrote, or a file
+   * "Download Viewer (JSON)" wrote, told apart by the file name. Nothing in the
+   * page runs: it is parsed with `DOMParser`, whose scripts never run.
+   * @param {File} file - the file
+   * @returns {Promise<{ doc: object, blobs: Map<string, Blob> }>} the document,
+   *   its assets without `src` and `data`, and the bytes of each asset by id
+   *   (an asset whose bytes are not in the file has none)
+   * @throws {Error} when the file is no saved viewer, or not one this viewer
+   *   opens; the message says why, to the person who dropped it
+   */
+  static async read( file ) {
+    const text = await file.text();
+    let source = text, page = null;
+    if( /\.html?$/i.test( file.name ?? "" ) ) {
+      page = new DOMParser().parseFromString( text, "text/html" );
+      const $doc = page.getElementById( "threebrain-document" );
+      if( !$doc ) { throw new Error( "it is not a saved viewer (it holds no viewer document)" ); }
+      source = $doc.textContent;
+    }
+    let doc;
+    try {
+      doc = JSON.parse( source );
+    } catch (e) {
+      throw new Error( `its viewer document cannot be read (${ e?.message ?? e })` );
+    }
+    if( !doc || typeof doc !== "object" || doc.format !== FORMAT ) {
+      throw new Error( "it is not a saved viewer (it holds no viewer document)" );
+    }
+    if( !( doc.version <= VERSION ) ) {
+      throw new Error( `a newer viewer saved it (document version ${ doc.version }; ` +
+        `this viewer opens version ${ VERSION } and older)` );
+    }
+    const widget = doc.scene?.base?.widget;
+    const files = doc.scene?.base?.files;
+    if( !widget || typeof widget !== "object" || typeof widget.data_filename !== "string" ||
+        !widget.settings || typeof widget.settings !== "object" ||
+        !files || typeof files !== "object" ) {
+      throw new Error( "its viewer document has no scene" );
+    }
+
+    const assets = doc.assets && typeof doc.assets === "object" ? doc.assets : {};
+    const blobs = new Map();
+    for( let id in assets ) {
+      const asset = assets[ id ];
+      if( !asset || typeof asset !== "object" ) {
+        delete assets[ id ];
+        continue;
+      }
+      let blob = null;
+      // the bytes keep the asset's type, which a save writes again
+      const type = typeof asset.type === "string" ? asset.type : "";
+      try {
+        // a page's blocks, never this page's, nor any held in memory
+        if( page && typeof asset.src === "string" ) {
+          blob = decodeEmbeddedBlob( asset.src, { binary : true, root : page, mimeType : type } );
+        }
+        if( !blob && typeof asset.data === "string" ) {
+          blob = new Blob( [ base64ToBytes( asset.data ) ], { type } );
+        }
+      } catch (e) {
+        throw new Error( `the bytes of ${ asset.name ?? id } cannot be read (${ e?.message ?? e })` );
+      }
+      delete asset.src;
+      delete asset.data;
+      if( blob ) { blobs.set( id, blob ); }
+    }
+    doc.assets = assets;
+    if( !blobs.has( files[ widget.data_filename ] ) ) {
+      throw new Error( `its scene configuration (${ widget.data_filename }) is missing` );
+    }
+    return { doc, blobs };
   }
 
   /**
@@ -366,7 +478,7 @@ class ViewerDocument {
           blob = decodeEmbeddedBlob( asset.src, { binary : true } );
         }
         if( !blob && typeof asset.data === "string" ) {
-          blob = new Blob( [ Uint8Array.from( atob( asset.data ), ( c ) => c.charCodeAt( 0 ) ) ] );
+          blob = new Blob( [ base64ToBytes( asset.data ) ] );
         }
         if( !blob && typeof asset.url === "string" ) {
           const response = await fetch( asset.url );

@@ -1,4 +1,5 @@
 import { asArray } from '../utils/asArray.js';
+import { bytesToBase64 } from '../utils/base64.js';
 import { decodeEmbeddedBlob } from '../core/EmbeddedData.js';
 import { parsePasskey } from '../drivers/WebSocketDriver.js';
 
@@ -17,6 +18,9 @@ import { parsePasskey } from '../drivers/WebSocketDriver.js';
  * Tags are written by the browser (`outerHTML`): `save_brain()` puts this
  * bundle inside a `<script>` element as it is, so the bundle must not hold the
  * text of a script tag.
+ *
+ * "Download Viewer (JSON)" (`exportViewerJSON`) writes the same document as a
+ * JSON file, each file inline.
  */
 
 // The `<script>` element running this bundle, while it runs: the saved page
@@ -26,16 +30,25 @@ const bundleScript = typeof document !== "undefined" ? document.currentScript : 
 // bytes per block, as `save_brain()` splits files
 const PARTITION_SIZE = 48473;
 const WORKER_KEY = "#threebrain-worker.js";
+// bytes per base64 piece of a file inline in JSON: a multiple of 3, so the
+// pieces join into one base64 string
+const JSON_CHUNK = 49152;
 
 /**
- * The page, as a `Blob`.
+ * The viewer's document, with the bytes that go with it: the scene files the
+ * viewer started from, and the files dropped on it since.
  * @param {ViewerApp} app - the viewer
  * @param {object} [options]
  * @param {function} [options.onProgress] - called with a message and a
  *   percentage as the work goes on
- * @returns {Promise<{ blob: Blob, title: string }>}
+ * @param {boolean} [options.worker] - whether the document's place carries
+ *   the worker: `settings.worker_script` is then its block key, else null
+ * @returns {Promise<{ title: string, doc: object, blocks: object[],
+ *   config: object, workerBlob: Blob }>} `doc` and `blocks` as
+ *   `ViewerDocument.serialize` gives them; `config` is the scene configuration
+ *   (the file `data_filename`), parsed; `workerBlob` is null unless asked for
  */
-async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
+async function collectViewerDocument( app, { onProgress = () => {}, worker = true } = {} ) {
   const bootstrapData = app.bootstrapData;
   if( !bootstrapData || !bootstrapData.settings ) {
     throw new Error( "the viewer has no scene to save yet" );
@@ -84,31 +97,14 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
   // ---- The worker; without one, the saved viewer works on the main thread
   let workerBlob = null;
   const workerScript = bootstrapData.settings.worker_script;
-  if( typeof workerScript === "string" && workerScript !== "" ) {
+  if( worker && typeof workerScript === "string" && workerScript !== "" ) {
     try { workerBlob = await readFile( workerScript ); } catch (e) {}
   }
-
-  // ---- This bundle: inline in the page, or loaded from a file
-  onProgress( "Reading the viewer script...", 15 );
-  let bundleText = null;
-  if( bundleScript && !bundleScript.src ) {
-    bundleText = bundleScript.textContent;
-  } else {
-    const src = bundleScript?.src ||
-      document.querySelector( "script[src*='threebrain-main']" )?.src;
-    if( src ) {
-      const response = await fetch( src );
-      if( response.ok ) { bundleText = await response.text(); }
-    }
-  }
-  if( !bundleText ) { throw new Error( "cannot find the viewer's script to copy" ); }
-  // an end tag in the text would end the element early
-  bundleText = bundleText.replaceAll( /<\/script/gi, ( match ) => "<\\" + match.slice( 1 ) );
 
   // ---- A small picture of the main view (NiiVue's preview). The viewer draws
   // only when something changes, so it is asked for one frame; none when the
   // page is hidden and nothing draws in time.
-  onProgress( "Taking a preview picture...", 20 );
+  onProgress( "Taking a preview picture...", 15 );
   let preview = "";
   try {
     const request = {};
@@ -155,6 +151,36 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
     base    : { widget, files },
     preview : preview,
   });
+  return { title, doc, blocks, config, workerBlob };
+}
+
+/**
+ * The page, as a `Blob`.
+ * @param {ViewerApp} app - the viewer
+ * @param {object} [options]
+ * @param {function} [options.onProgress] - called with a message and a
+ *   percentage as the work goes on
+ * @returns {Promise<{ blob: Blob, title: string }>}
+ */
+async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
+  const { title, doc, blocks, workerBlob } = await collectViewerDocument( app, { onProgress } );
+
+  // ---- This bundle: inline in the page, or loaded from a file
+  onProgress( "Reading the viewer script...", 20 );
+  let bundleText = null;
+  if( bundleScript && !bundleScript.src ) {
+    bundleText = bundleScript.textContent;
+  } else {
+    const src = bundleScript?.src ||
+      document.querySelector( "script[src*='threebrain-main']" )?.src;
+    if( src ) {
+      const response = await fetch( src );
+      if( response.ok ) { bundleText = await response.text(); }
+    }
+  }
+  if( !bundleText ) { throw new Error( "cannot find the viewer's script to copy" ); }
+  // an end tag in the text would end the element early
+  bundleText = bundleText.replaceAll( /<\/script/gi, ( match ) => "<\\" + match.slice( 1 ) );
 
   // ---- The page, as parts of one `Blob`, so no single string holds it all
   const parts = [];
@@ -182,10 +208,6 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
     let partition = 0;
     for( let start = 0; start < bytes.length || partition === 0; start += PARTITION_SIZE ) {
       const chunk = bytes.subarray( start, start + PARTITION_SIZE );
-      let binary = "";
-      for( let i = 0; i < chunk.length; i += 8192 ) {
-        binary += String.fromCharCode.apply( null, chunk.subarray( i, i + 8192 ) );
-      }
       parts.push( tag( "script", {
         "type"               : "text/plain;charset=UTF-8",
         "data-for"           : key,
@@ -195,7 +217,7 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
         "data-start"         : start,
         // sic: the name `EmbeddedData.js` reads
         "data-parition-size" : chunk.length,
-      }, btoa( binary ) ), "\n" );
+      }, bytesToBase64( chunk ) ), "\n" );
       partition++;
       // let the page breathe (and the progress bar move) in a large file
       if( partition % 64 === 0 ) { await new Promise(( resolve ) => setTimeout( resolve, 0 )); }
@@ -242,4 +264,48 @@ async function exportViewerHTML( app, { onProgress = () => {} } = {} ) {
   return { blob : new Blob( parts, { type : "text/html" } ), title };
 }
 
-export { exportViewerHTML };
+/**
+ * The document of `exportViewerHTML` as one JSON file, as a `Blob`: each
+ * asset's bytes inline as `data` (base64) in place of `src`, and no worker
+ * (`settings.worker_script` is null). Indented, with `format` first and
+ * `assets` last, so the readable part comes first. A viewer opens it when it
+ * is dropped on it.
+ * @param {ViewerApp} app - the viewer
+ * @param {object} [options]
+ * @param {function} [options.onProgress] - called with a message and a
+ *   percentage as the work goes on
+ * @returns {Promise<{ blob: Blob, title: string }>}
+ */
+async function exportViewerJSON( app, { onProgress = () => {} } = {} ) {
+  const { title, doc, blocks } = await collectViewerDocument( app, { onProgress, worker : false } );
+  const blobOf = new Map( blocks.map(( { key, blob } ) => [ key, blob ] ) );
+  const { assets, ...rest } = doc;
+
+  // the document up to its last field, then the assets, written as parts of
+  // one `Blob` so no single string holds every file
+  const head = JSON.stringify( rest, null, 2 );
+  const parts = [ head.slice( 0, head.lastIndexOf( "}" ) ).trimEnd(), ",\n  \"assets\": {" ];
+  const ids = Object.keys( assets );
+  for( let index = 0; index < ids.length; index++ ) {
+    const { src, ...asset } = assets[ ids[ index ] ];
+    onProgress( `Writing ${ asset.name }...`, 25 + Math.floor( 70 * index / ids.length ) );
+    parts.push( index === 0 ? "\n" : ",\n", `    ${ JSON.stringify( ids[ index ] ) }: {\n` );
+    for( let key in asset ) {
+      parts.push( `      ${ JSON.stringify( key ) }: ${ JSON.stringify( asset[ key ] ) },\n` );
+    }
+    parts.push( "      \"data\": \"" );
+    const bytes = new Uint8Array( await blobOf.get( src ).arrayBuffer() );
+    for( let start = 0; start < bytes.length; start += JSON_CHUNK ) {
+      parts.push( bytesToBase64( bytes.subarray( start, start + JSON_CHUNK ) ) );
+    }
+    parts.push( "\"\n    }" );
+    // let the page breathe (and the progress bar move) between files
+    await new Promise(( resolve ) => setTimeout( resolve, 0 ));
+  }
+  parts.push( ids.length ? "\n  }\n}\n" : "}\n}\n" );
+  onProgress( "Done.", 100 );
+
+  return { blob : new Blob( parts, { type : "application/json" } ), title };
+}
+
+export { collectViewerDocument, exportViewerHTML, exportViewerJSON };

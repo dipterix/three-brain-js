@@ -1,6 +1,7 @@
 import { Vector3, Matrix4, Color } from 'three';
 import { asArray } from '../utils/asArray.js';
 import { asColor } from '../utils/color.js';
+import { base64ToBytes } from '../utils/base64.js';
 import { getThreeBrainInstance } from '../geometry/abstract.js';
 import { is_electrode } from '../geometry/electrode.js';
 import { TextDecor } from '../geometry/textdecor.js';
@@ -80,19 +81,6 @@ class DriverError extends Error {
     super( message );
     this.code = code;
   }
-}
-
-// `atob` gives one character per byte; copy them out as bytes
-function base64ToBytes( base64 ) {
-  if( typeof Uint8Array.fromBase64 === "function" ) {
-    return Uint8Array.fromBase64( base64 );
-  }
-  const binary = atob( base64 );
-  const bytes = new Uint8Array( binary.length );
-  for( let index = 0; index < binary.length; index++ ) {
-    bytes[ index ] = binary.charCodeAt( index );
-  }
-  return bytes;
 }
 
 /**
