@@ -1,5 +1,7 @@
 import { Vector3 } from 'three';
+import download from 'downloadjs';
 import { CONSTANTS } from '../core/constants.js';
+import { bidsFileName } from '../utils/bidsFileName.js';
 
 // 3. Reset Camera
 // 4. Camera Position
@@ -19,14 +21,41 @@ function registerPresetMainCamera( ViewerControlCenter ){
 
   ViewerControlCenter.prototype.addPreset_copyViewerState = function(){
     const folderName = CONSTANTS.FOLDERS[ 'copy-viewer-state' ];
-    this.gui.addController("Copy Controller State", () => {
+
+    // one row, "Controller State [Copy][Download]": two buttons, each its own
+    // controller (see `layoutButtonRow`)
+    const ctrlCopy = this.gui.addController("Copy Controller State", () => {
       this.getControllerData({ saveToClipboard : true });
     }, {
       folderName: folderName,
+      moreArgs : { label : "Controller State", title : "Copy" },
       tooltip : {
         description : "Copy the control panel settings, to apply later with Paste to Set State.",
       },
     });
+
+    const ctrlDownload = this.gui.addController("Download Controller State", () => {
+      const data = this.getControllerData();
+      // e.g. sub-yaeldemo001_datetime-20261212T180000_controllerstate.json
+      download(
+        JSON.stringify( data, null, 2 ),
+        bidsFileName({
+          subject   : this.canvas.get_state( "target_subject", "Unknown" ),
+          suffix    : "controllerstate",
+          extension : "json",
+        }),
+        "application/json"
+      );
+    }, {
+      folderName: folderName,
+      moreArgs : { title : "Download" },
+      tooltip : {
+        description : "Download the control panel settings as a JSON file. Drop the file " +
+          "on a viewer, or paste its text in Paste to Set State, to apply them.",
+      },
+    });
+
+    this.gui.layoutButtonRow([ ctrlCopy, ctrlDownload ]);
 
     let stateText = "";
 

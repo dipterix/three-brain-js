@@ -359,6 +359,27 @@ class EnhancedGUI {
   }
 
   /**
+   * Shows button controllers on one row, `label [title][title]...`: the
+   * controllers must be consecutive rows of one folder, and the first one
+   * gives the row its label (`moreArgs : { label, title }`; the others set only
+   * `title`). Each button keeps its own controller and row element, so names,
+   * tooltips, search highlights and hiding are unchanged; the CSS of
+   * `.threejs-control-button-row` (dipterix.css) splits the value column among
+   * them. Function controllers are never rebuilt, so the marks stay.
+   */
+  layoutButtonRow( controllers ) {
+    const count = controllers.length;
+    controllers.forEach(( controller, index ) => {
+      const element = controller.domElement;
+      element.classList.add( "threejs-control-button-row",
+        index === 0 ? "threejs-control-button-row-first" : "threejs-control-button-row-next" );
+      element.style.setProperty( "--threejs-button-row-count", count );
+      element.style.setProperty( "--threejs-button-row-index", index );
+    });
+    return this;
+  }
+
+  /**
    * Adds a line plot row, for showing a series against time.
    *
    * Takes the same options as `addController`. The controller's value is the

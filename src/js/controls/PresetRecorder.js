@@ -1,8 +1,6 @@
 import { CONSTANTS } from '../core/constants.js';
 import { CCanvasRecorder } from '../capture/CCanvasRecorder.js';
 import { PDFContext } from '../core/context.js';
-import { exportScene } from '../formats/exportScene.js'
-import { getMaxTextureSize } from '../core/createRenderer.js';
 
 // 2. Record Videos
 function formatLocalYYMMDDTHHmmss(date) {
@@ -174,23 +172,6 @@ function registerPresetRecorder( ViewerControlCenter ){
     }, {
       folder_name: folder_name,
       tooltip : { description : "Download a PDF picture of the viewer, with the slice panels." },
-    });
-
-    this.gui.addController('Download GLTF', async () => {
-      await this.canvas.rendererInitialized;
-      const scene = this.canvas.cloneForExporter();
-      exportScene(
-        scene,
-        "GLB",
-        {
-          maxTextureSize: getMaxTextureSize( this.canvas.main_renderer ),
-        }
-      );
-    }, {
-      folder_name: folder_name,
-      tooltip : {
-        description : "Download the 3D scene as a GLB file, to open in other 3D software.",
-      },
     });
 
   };

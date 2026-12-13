@@ -216,7 +216,8 @@ class EnhancedGUIController {
     }
 
     if( this._type === "function" ) {
-      const params = { title: this._label };
+      // `moreArgs` may give the row a `label` and the button its own `title`
+      const params = { title: this._label, ...this.moreArgs };
       if( index !== undefined ) { params.index = index; }
       if( this._hidden )   { params.hidden = true; }
       if( this._disabled ) { params.disabled = true; }

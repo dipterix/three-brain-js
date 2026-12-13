@@ -1244,9 +1244,10 @@ class ViewerApp extends ThrottledEventDispatcher {
     this.controlCenter.addPreset_compass();
     this.controlCenter.addPreset_recorder();
     this.controlCenter.addPreset_resetCamera();
-    this.controlCenter.addPreset_copyViewerState();
     this.controlCenter.addPreset_bookmark();
     this.controlCenter.addPreset_exportViewer();
+    // after the download buttons: last rows of "Export Settings"
+    this.controlCenter.addPreset_copyViewerState();
     this.controlCenter.addPreset_focusObject();
     this.controlCenter.addPreset_remoteControl();
     // this.controlCenter.addPreset_recorder();

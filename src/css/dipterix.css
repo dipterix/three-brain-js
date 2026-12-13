@@ -233,6 +233,37 @@
   max-width: 100%;
 }
 
+/* Buttons on one labeled row, such as "Controller State [Copy][Download]" (see
+ * `EnhancedGUI.layoutButtonRow`, which sets the count and index). Each button
+ * keeps its own row element, so its tooltip, search highlight and hiding still
+ * work. The value column is split into equal buttons: the first row element
+ * keeps the label and the first button and leaves room on its right, and each
+ * other row element is pulled up onto that line, into its own place. */
+.threejs-control .tp-lblv.threejs-control-button-row {
+  --threejs-button-row-width: calc(
+    (var(--tp-blade-value-max-width, 130px) -
+      (var(--threejs-button-row-count) - 1) * var(--cnt-usp)) /
+    var(--threejs-button-row-count));
+}
+.threejs-control .tp-lblv.threejs-control-button-row .tp-lblv_v {
+  width: var(--threejs-button-row-width);
+  min-width: 0;
+  max-width: none;
+}
+.threejs-control .tp-lblv.threejs-control-button-row-first {
+  padding-right: calc(var(--cnt-hp) + (var(--threejs-button-row-count) - 1) *
+    (var(--threejs-button-row-width) + var(--cnt-usp)));
+}
+.threejs-control .tp-fldv_c > .tp-lblv.threejs-control-button-row-next {
+  box-sizing: border-box;
+  width: calc(2 * var(--cnt-hp) + var(--threejs-button-row-width));
+  margin-top: calc(-1 * var(--cnt-usz));
+  margin-left: auto;
+  margin-right: calc(
+    (var(--threejs-button-row-count) - 1 - var(--threejs-button-row-index)) *
+    (var(--threejs-button-row-width) + var(--cnt-usp)));
+}
+
 
 /* folders whose widgets need the full row width (the drag-and-drop uploader) */
 .threejs-control .threejs-control-ensure-width .tp-lblv_v {
