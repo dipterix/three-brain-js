@@ -34,7 +34,7 @@ function registerPresetExportViewer( ViewerControlCenter ) {
             this.app.setProgressBar({ progress, message });
           },
         });
-        // e.g. sub-yaeldemo001_datetime-20261211T180000_viewer.html
+        // e.g. sub-yael_demo_001_datetime-20261211T180000_viewer.html
         const fileName = bidsFileName({
           subject   : this.canvas.get_state( "target_subject", "Unknown" ),
           suffix    : "viewer",
@@ -61,6 +61,12 @@ function registerPresetExportViewer( ViewerControlCenter ) {
         "GLB",
         {
           maxTextureSize: getMaxTextureSize( this.canvas.main_renderer ),
+          // e.g. sub-yael_demo_001_datetime-20261211T180000_scene.glb
+          fileName: bidsFileName({
+            subject   : this.canvas.get_state( "target_subject", "Unknown" ),
+            suffix    : "scene",
+            extension : "glb",
+          }),
         }
       );
     }, {

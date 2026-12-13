@@ -36,7 +36,7 @@ function registerPresetMainCamera( ViewerControlCenter ){
 
     const ctrlDownload = this.gui.addController("Download Controller State", () => {
       const data = this.getControllerData();
-      // e.g. sub-yaeldemo001_datetime-20261212T180000_controllerstate.json
+      // e.g. sub-yael_demo_001_datetime-20261212T180000_controllerstate.json
       download(
         JSON.stringify( data, null, 2 ),
         bidsFileName({
