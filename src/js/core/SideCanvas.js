@@ -106,7 +106,7 @@ class SideCanvas {
       this.zoomLevel = level;
     }
     if( this.zoomLevel > CONSTANTS.SIDE_CAMERA_MAX_ZOOM ) { this.zoomLevel = CONSTANTS.SIDE_CAMERA_MAX_ZOOM; }
-    if( this.zoomLevel < 1.05 ) { this.zoomLevel = 1; }
+    if( this.zoomLevel < CONSTANTS.SIDE_CAMERA_MIN_ZOOM ) { this.zoomLevel = CONSTANTS.SIDE_CAMERA_MIN_ZOOM; }
 
     view.width = view.fullWidth / this.zoomLevel;
     view.height = view.fullHeight / this.zoomLevel;
@@ -146,6 +146,13 @@ class SideCanvas {
     );
     // this.camera.updateProjectionMatrix();
     this.mainCanvas.needsUpdate = true;
+  }
+
+  zoomIn() {
+    this.zoom( this.zoomLevel * CONSTANTS.SIDE_CAMERA_ZOOM_SPEED );
+  }
+  zoomOut() {
+    this.zoom( this.zoomLevel / CONSTANTS.SIDE_CAMERA_ZOOM_SPEED );
   }
 
   raiseTop() {
@@ -931,13 +938,11 @@ class SideCanvas {
   }
 
   _onZoomOutClicked = () => {
-    let newZoomLevel = this.zoomLevel / CONSTANTS.SIDE_CAMERA_ZOOM_SPEED;
-	  this.zoom( newZoomLevel );
+    this.zoomOut();
   }
 
   _onZoomInClicked = () => {
-    let newZoomLevel = this.zoomLevel * CONSTANTS.SIDE_CAMERA_ZOOM_SPEED;
-	  this.zoom( newZoomLevel );
+	  this.zoomIn();
   }
   _onDoubleClick = () => {
     if( this._locked ) { return; }

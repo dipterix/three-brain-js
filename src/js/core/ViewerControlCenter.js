@@ -1,6 +1,7 @@
 import { Vector3, Matrix4, Color, EventDispatcher } from 'three';
 import { CONSTANTS } from './constants.js';
 import { ensureObjectColorSettings } from './SharedSettings.js';
+import { MouseKeyboard } from './MouseKeyboard.js';
 import { is_electrode } from '../geometry/electrode.js';
 import { copyToClipboard } from '../utils/copyToClipboard.js';
 import { vector3ToString } from '../utils/vector3ToString.js';
@@ -376,17 +377,27 @@ class ViewerControlCenter extends EventDispatcher {
         description : "Zoom the 3D view out (z) or in (Z).",
       },
       callback  : ( event ) => {
-        const camera = this.canvas.mainCamera;
-        let zoom = camera.zoom;
-        if( event.shiftKey ) {
-          zoom *= 1.2; // zoom in
-        } else {
-          zoom /= 1.2; // zoom out
+
+        // Find canvas to zoom
+        let canvasObject = null;
+
+        if ( this.app.mouseLocation & MouseKeyboard.ON_AXIAL ) {
+          canvasObject = this.canvas.sideCanvasList.axial;
+        } else if ( this.app.mouseLocation & MouseKeyboard.ON_SAGITTAL ) {
+          canvasObject = this.canvas.sideCanvasList.sagittal;
+        } else if ( this.app.mouseLocation & MouseKeyboard.ON_CORONAL ) {
+          canvasObject = this.canvas.sideCanvasList.coronal;
         }
-        if( zoom > CONSTANTS.MAIN_CAMERA_MAX_ZOOM ) { zoom = CONSTANTS.MAIN_CAMERA_MAX_ZOOM; }
-        if( zoom < 0.5 ) { zoom = 0.5; }
-        camera.zoom = zoom;
-        camera.updateProjectionMatrix();
+
+        if ( !canvasObject ) {
+          canvasObject = this.canvas;
+        }
+
+        if( event.shiftKey ) {
+          canvasObject.zoomIn();
+        } else {
+          canvasObject.zoomOut();
+        }
         this.canvas.needsUpdate = true;
       }
     });

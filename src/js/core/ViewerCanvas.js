@@ -1552,6 +1552,40 @@ class ViewerCanvas extends ThrottledEventDispatcher {
     });
   }
 
+  zoomIn(rate = CONSTANTS.MAIN_CAMERA_ZOOM_SPEED) {
+    if ( typeof rate !== "number" || !isFinite(rate) ) { return; }
+
+    let zoom = this.mainCamera.zoom * rate;
+
+    if( zoom > CONSTANTS.MAIN_CAMERA_MAX_ZOOM ) {
+      zoom = CONSTANTS.MAIN_CAMERA_MAX_ZOOM; 
+    } else if ( zoom < CONSTANTS.MAIN_CAMERA_MIN_ZOOM ) {
+      zoom = CONSTANTS.MAIN_CAMERA_MIN_ZOOM;
+    }
+
+    this.mainCamera.zoom = zoom;
+    this.mainCamera.updateProjectionMatrix();
+    this.needsUpdate = true;
+    
+  }
+
+  zoomOut(rate = CONSTANTS.MAIN_CAMERA_ZOOM_SPEED) {
+    if ( typeof rate !== "number" || !isFinite(rate) ) { return; }
+
+    let zoom = this.mainCamera.zoom / rate;
+
+    if( zoom > CONSTANTS.MAIN_CAMERA_MAX_ZOOM ) {
+      zoom = CONSTANTS.MAIN_CAMERA_MAX_ZOOM; 
+    } else if ( zoom < CONSTANTS.MAIN_CAMERA_MIN_ZOOM ) {
+      zoom = CONSTANTS.MAIN_CAMERA_MIN_ZOOM;
+    }
+
+    this.mainCamera.zoom = zoom;
+    this.mainCamera.updateProjectionMatrix();
+    this.needsUpdate = true;
+    
+  }
+
   /**
    * How far (mm) a drawn streamline may stray from its points, or 0 to draw
    * every point (`Line Simplify Factor`). Each bundle rebuilds its geometry,

@@ -47,7 +47,10 @@ CONSTANTS.LAYER_INVISIBLE_31 = 31;                // invisible layer, but keep r
 /* ------------------------------------ Camera constants ------------------------------------ */
 
 CONSTANTS.MAIN_CAMERA_MAX_ZOOM = 40;
+CONSTANTS.MAIN_CAMERA_MIN_ZOOM = 0.5;
+CONSTANTS.MAIN_CAMERA_ZOOM_SPEED = 1.2;
 CONSTANTS.SIDE_CAMERA_MAX_ZOOM = 40;
+CONSTANTS.SIDE_CAMERA_MIN_ZOOM = 1.0;
 CONSTANTS.SIDE_CAMERA_ZOOM_SPEED = 1.5;
 
 /* ------------------------------------ Volume size limits ------------------------------------

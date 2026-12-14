@@ -25,8 +25,6 @@ const _mouseUpEvent = {
   muffled   : true
 }
 
-
-
 class MouseKeyboard extends ThrottledEventDispatcher {
 
   // static
