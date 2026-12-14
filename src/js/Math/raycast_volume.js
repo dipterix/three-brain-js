@@ -11,7 +11,7 @@ function raycast_volume_geneator(){
   const res = [NaN, NaN, NaN, NaN, NaN, NaN, NaN];
 
   // `depthAxis` (optional, model space): the voxels are ranked by
-  // `offset · depthAxis`. `intersect_volume` passes the axis that gives world
+  // `dot( offset, depthAxis )`. `intersect_volume` passes the axis that gives world
   // depth, since `direction` is only proportional to the world ray in model
   // space and, with anisotropic voxels, ranks by a skewed depth.
   const raycast_volume = (
@@ -159,7 +159,7 @@ function electrode_from_ct_generator(){
     matrix_rot.setFromMatrix4(matrix_inv);
     direction.copy(dir).applyMatrix3(matrix_rot);
 
-    // world depth of a model-space offset p is (A p) · d = p · (Aᵀ d), with A
+    // world depth of a model-space offset p is dot(A p, d) = dot(p, A^T d), with A
     // the linear part of the model -> world transform
     worldDirection.copy( dir ).normalize();
     linearT.setFromMatrix4( matrix_ ).transpose();

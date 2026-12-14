@@ -41,6 +41,11 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_MATERIAL,
         name    : 'Surface Material',
         folderName : folderName,
+        description : [
+          "Change how the surfaces are lit:",
+          "  - 'MeshPhysicalMaterial': glossy",
+          "  - 'MeshLambertMaterial': matte",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         const selectedType = controllerSurfaceMaterial.getValue();
@@ -109,6 +114,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_SURFACE,
         name    : 'Surface Type',
         folderName : folderName,
+        description : "Cycle through the subject's surfaces, such as pial, white and " +
+          "inflated.",
       },
       callback  : ( event ) => {
         const selectedType = controllerSurfaceType.getValue();
@@ -143,6 +150,11 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_CLIPPING_PLANE,
         name    : 'Clipping Plane',
         folderName : folderName,
+        description : [
+          "Cut away the surface in front of a slice, to show the MRI slice:",
+          "  - 'disabled': no cut",
+          "  - 'axial', 'coronal', 'sagittal': the slice to cut at",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let idx = overlayChoices.indexOf( controllerClippingPlane.getValue() ) + 1;
@@ -191,6 +203,14 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT,
         name    : 'Left Hemisphere',
         folderName : folderName,
+        description : [
+          "Change how the left hemisphere is shown:",
+          "  - 'normal': solid",
+          "  - 'mesh clipping x 0.3': the front is cut away to see inside",
+          "  - 'mesh clipping x 0.1': more is cut away",
+          "  - 'wireframe': mesh lines only",
+          "  - 'hidden': not shown",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let styleIndex = (corticalDisplay.indexOf( ctrlLHStyle.getValue() ) + 1) % corticalDisplay.length;
@@ -236,6 +256,14 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT,
         name    : 'Right Hemisphere',
         folderName : folderName,
+        description : [
+          "Change how the right hemisphere is shown:",
+          "  - 'normal': solid",
+          "  - 'mesh clipping x 0.3': the front is cut away to see inside",
+          "  - 'mesh clipping x 0.1': more is cut away",
+          "  - 'wireframe': mesh lines only",
+          "  - 'hidden': not shown",
+        ].join("\n"),
       },
       callback  : ( event ) => {
         let styleIndex = (corticalDisplay.indexOf( ctrlRHStyle.getValue() ) + 1) % corticalDisplay.length;
@@ -263,6 +291,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT_OPACITY,
         name    : 'Left Opacity',
         folderName : folderName,
+        description : "Make the left hemisphere more transparent with each press, then " +
+          "opaque again.",
       },
       callback  : ( event ) => {
         let opacity = ctrlLHOpacity.getValue() - 0.3;
@@ -289,6 +319,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT_OPACITY,
         name    : 'Right Opacity',
         folderName : folderName,
+        description : "Make the right hemisphere more transparent with each press, then " +
+          "opaque again.",
       },
       callback  : ( event ) => {
         let opacity = ctrlRHOpacity.getValue() - 0.3;
@@ -298,7 +330,13 @@ function registerPresetSurface( ViewerControlCenter ){
     });
 
     const ctrlLHThre = this.gui
-      .addController('Left Mesh Clipping', 1.0, { folderName : folderName })
+      .addController('Left Mesh Clipping', 1.0, {
+        folderName : folderName,
+        tooltip : {
+          description : "Cut away the front of the left hemisphere to see inside; lower values " +
+            "cut more.",
+        },
+      })
       .min( 0.1 ).max( 1 ).decimals( 1 )
       .onChange((v) => {
         if( typeof v !== "number" ) {
@@ -308,34 +346,16 @@ function registerPresetSurface( ViewerControlCenter ){
         this.broadcast();
         this.canvas.needsUpdate = true;
       });
-    this.bindKeyboard({
-      codes     : CONSTANTS.KEY_CYCLE_LEFT_MESH_CLIPPING,
-      shiftKey  : true,
-      ctrlKey   : false,
-      altKey    : false,
-      metaKey   : false,
-      tooltip   : {
-        key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT_MESH_CLIPPING,
-        name    : 'Left Mesh Clipping',
-        folderName : folderName,
-      },
-      callback  : ( event ) => {
-        let threshold = ctrlLHThre.getValue();
-        if( threshold > 0.5 ) {
-          threshold = 0.4;
-        } else {
-          threshold = threshold - 0.1;
-          if( threshold < 0.05 ) {
-            threshold = 1;
-          }
-        }
-        ctrlLHThre.setValue( threshold );
-      }
-    });
 
 
     const ctrlRHThre = this.gui
-      .addController('Right Mesh Clipping', 1.0, { folderName : folderName })
+      .addController('Right Mesh Clipping', 1.0, {
+        folderName : folderName,
+        tooltip : {
+          description : "Cut away the front of the right hemisphere to see inside; lower values " +
+            "cut more.",
+        },
+      })
       .min( 0.1 ).max( 1 ).decimals( 1 )
       .onChange((v) => {
         if( typeof v !== "number" ) {
@@ -345,30 +365,6 @@ function registerPresetSurface( ViewerControlCenter ){
         this.broadcast();
         this.canvas.needsUpdate = true;
       });
-    this.bindKeyboard({
-      codes     : CONSTANTS.KEY_CYCLE_RIGHT_MESH_CLIPPING,
-      shiftKey  : true,
-      ctrlKey   : false,
-      altKey    : false,
-      metaKey   : false,
-      tooltip   : {
-        key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT_MESH_CLIPPING,
-        name    : 'Right Mesh Clipping',
-        folderName : folderName,
-      },
-      callback  : ( event ) => {
-        let threshold = ctrlRHThre.getValue();
-        if( threshold > 0.5 ) {
-          threshold = 0.4;
-        } else {
-          threshold = threshold - 0.1;
-          if( threshold < 0.05 ) {
-            threshold = 1;
-          }
-        }
-        ctrlRHThre.setValue( threshold );
-      }
-    });
 
   };
 
@@ -382,7 +378,13 @@ function registerPresetSurface( ViewerControlCenter ){
 
     const controllerSubcorticalDisplay = this.gui
       .addController( 'Subcortical Surface' , "both" ,
-                      {args : subcorticalDisplay, folderName : folderName })
+                      {
+                        args : subcorticalDisplay, folderName : folderName,
+                        tooltip : {
+                          description : "Which subcortical surfaces to show: both sides, one " +
+                            "side, or none.",
+                        },
+                      })
       .onChange((v) => {
         this.canvas.set_state( "subcortical_display", v );
         this.broadcast();
@@ -391,7 +393,10 @@ function registerPresetSurface( ViewerControlCenter ){
     this.canvas.set_state( "subcortical_display", "both" );
 
     this.gui
-      .addController('Sub-Left Opacity', 0.5, { folderName : folderName })
+      .addController('Sub-Left Opacity', 0.5, {
+        folderName : folderName,
+        tooltip : { description : "Opacity of the left subcortical surfaces." },
+      })
       .min( 0.1 ).max( 1 ).decimals( 1 )
       .onChange((v) => {
         this.canvas.set_state( "subcortical_opacity_left", v );
@@ -401,7 +406,10 @@ function registerPresetSurface( ViewerControlCenter ){
     this.canvas.set_state( "subcortical_opacity_left", 0.5 );
 
     this.gui
-      .addController('Sub-Right Opacity', 0.5, { folderName : folderName })
+      .addController('Sub-Right Opacity', 0.5, {
+        folderName : folderName,
+        tooltip : { description : "Opacity of the right subcortical surfaces." },
+      })
       .min( 0.1 ).max( 1 ).decimals( 1 )
       .onChange((v) => {
         this.canvas.set_state( "subcortical_opacity_right", v );
@@ -471,7 +479,18 @@ function registerPresetSurface( ViewerControlCenter ){
     };
 
     const ctrlSurfaceColorType = this.gui
-      .addController('Surface Color', "none", {args : options, folderName : folderName })
+      .addController('Surface Color', "none", {
+        args : options, folderName : folderName,
+        tooltip : {
+          description : [
+            "Where the surface colors come from:",
+            "  - 'vertices': data loaded with the surfaces (Surface Color Data)",
+            "  - 'sync from voxels': the volume in Voxel Type",
+            "  - 'sync from electrodes': the colors of nearby contacts",
+            "  - 'none': no data colors",
+          ].join("\n"),
+        },
+      })
       .onChange((v) => {
 
         // the threshold mask gates any overlay, hence it is available in every
@@ -519,7 +538,13 @@ function registerPresetSurface( ViewerControlCenter ){
       .setValue( this.canvas.get_state("surface_color_type", 'vertices') );
 
     this.gui
-      .addController( "Blend Factor", 1.0, { folderName : folderName } )
+      .addController( "Blend Factor", 1.0, {
+        folderName : folderName,
+        tooltip : {
+          description : "How much the data colors cover the surface's own color; higher shows " +
+            "more data color.",
+        },
+      } )
       .min( 0 ).max( 1 ).decimals( 2 )
       .onChange((v) => {
         if( typeof(v) != "number" ){
@@ -563,7 +588,8 @@ function registerPresetSurface( ViewerControlCenter ){
     this.gui
       .addController("Surface Color Map", defaultSurfaceColorMap, {
         args: Object.keys( ColorMapKeywords ),
-        folderName : folderName })
+        folderName : folderName,
+        tooltip : { description : "Color map of continuous surface data." } })
       .onChange((v) => {
         if( !ColorMapKeywords[ v ] ) { return; }
         this.canvas.set_state("surfaceColorMap", v);
@@ -586,16 +612,22 @@ function registerPresetSurface( ViewerControlCenter ){
 
     // bounds are placeholders until a continuous data is selected
     const ctrlSurfaceColorMin = this.gui
-      .addController("Surface Color Min", -1, { folderName : folderName })
+      .addController("Surface Color Min", -1, {
+        folderName : folderName,
+        tooltip : { description : "Value at the low end of the surface color map." },
+      })
       .min( -1 ).max( 1 )
       .onChange( updateSurfaceColorRange );
 
     const ctrlSurfaceColorMax = this.gui
-      .addController("Surface Color Max", 1, { folderName : folderName })
+      .addController("Surface Color Max", 1, {
+        folderName : folderName,
+        tooltip : { description : "Value at the high end of the surface color map." },
+      })
       .min( -1 ).max( 1 )
       .onChange( updateSurfaceColorRange );
 
-    // Resets the color range to the symmetric range `±max|v|` of the selected
+    // Resets the color range to the symmetric range `[-max|v|, max|v|]` of the selected
     // data, shared by both hemispheres; non-continuous data leave the range to
     // the surfaces.
     const resetSurfaceColorRange = ( dataName ) => {
@@ -638,6 +670,8 @@ function registerPresetSurface( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_SURFACE_COLOR,
         name    : "Surface Color Data",
         folderName : folderName,
+        description : "Cycle through the data that colors the surfaces (such as sulc or " +
+          "an annotation) while Surface Color is 'vertices'.",
       },
       callback  : ( event ) => {
         // options
@@ -657,7 +691,11 @@ function registerPresetSurface( ViewerControlCenter ){
     const ctrlSurfaceThresholdData = this.gui
       .addController("Surface Threshold Data", '[none]', {
         args: annotationList,
-        folderName : folderName })
+        folderName : folderName,
+        tooltip : {
+          description : "Show data colors only where this surface data passes Surface Threshold " +
+            "Range.",
+        } })
       .onChange((v) => {
         const info = collectVertexDataInfo( v );
 
@@ -685,7 +723,13 @@ function registerPresetSurface( ViewerControlCenter ){
       });
 
     const ctrlSurfaceThresholdRange = this.gui
-      .addController("Surface Threshold Range", '', { folderName : folderName })
+      .addController("Surface Threshold Range", '', {
+        folderName : folderName,
+        tooltip : {
+          description : "The values that pass: numbers for continuous data (see Surface " +
+            "Threshold Method), or labels separated by | for an annotation.",
+        },
+      })
       .onChange((v) => {
         const isContinuous = this.canvas.get_state( "surfaceThresholdType", "discrete" ) === "continuous";
         v = `${ v }`;
@@ -704,7 +748,11 @@ function registerPresetSurface( ViewerControlCenter ){
 
     this.gui
       .addController("Surface Threshold Method", '|v| >= T1', {
-        args : CONSTANTS.THRESHOLD_OPERATORS, folderName : folderName })
+        args : CONSTANTS.THRESHOLD_OPERATORS, folderName : folderName,
+        tooltip : {
+          description : "How Surface Threshold Range applies to continuous data, such as |v| >= " +
+            "T1 or v in [T1, T2].",
+        } })
       .onChange((v) => {
         const op = CONSTANTS.THRESHOLD_OPERATORS.indexOf(v);
         if( op < 0 ) { return; }
@@ -717,7 +765,13 @@ function registerPresetSurface( ViewerControlCenter ){
     // ---------- for voxel-color ----------------------------------------------
 
     const map_delta = this.gui
-      .addController("Sigma", 1, { folderName : folderName }).min( 0 ).max( 10 )
+      .addController("Sigma", 1, {
+        folderName : folderName,
+        tooltip : {
+          description : "How much the volume colors are smoothed on the surface (sync from " +
+            "voxels).",
+        },
+      }).min( 0 ).max( 10 )
       .onChange((v) => {
         if( v !== undefined ){
           if( v < 0 ){ v = 0; }
@@ -728,7 +782,13 @@ function registerPresetSurface( ViewerControlCenter ){
       }).setValue( 1 );
 
     // ---------- for electrode maps -------------------------------------------
-    this.gui.addController("Decay", 0.6, { folderName : folderName })
+    this.gui.addController("Decay", 0.6, {
+      folderName : folderName,
+      tooltip : {
+        description : "How fast contact colors fade with distance on the surface (sync from " +
+          "electrodes).",
+      },
+    })
       .min( 0.05 ).max( 1 ).step( 0.05 ).decimals( 2 )
       .onChange((v) => {
         if( v !== undefined ){
@@ -739,7 +799,13 @@ function registerPresetSurface( ViewerControlCenter ){
         }
       }).setValue( 0.6 );
 
-    this.gui.addController("Range Limit", 5.0, { folderName : folderName })
+    this.gui.addController("Range Limit", 5.0, {
+      folderName : folderName,
+      tooltip : {
+        description : "How far from each contact its color reaches on the surface (sync from " +
+          "electrodes).",
+      },
+    })
       .min( 1.0 ).max( 30.0 ).step( 1.0 ).decimals( 1 )
       .onChange((v) => {
         if( v !== undefined ){

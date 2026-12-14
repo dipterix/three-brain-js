@@ -19,7 +19,7 @@ const twoPI = Math.PI * 2;
 const divisions = 1024;
 const edgeSize = 4;
 
-// The band used to be rendered in 3D with a 30° field of view from 10 units
+// The band used to be rendered in 3D with a 30 degree field of view from 10 units
 // away, shifted left and turned by 0.2 rad. The canvas shows this many units
 // either side of the center.
 const halfViewSize = Math.tan( Math.PI / 12 ) * 10;

@@ -148,7 +148,7 @@ function regisater_convexhull(THREE) {
 
   			if ( vN > 0 && vD >= 0 ) return null;
 
-  			// compute the distance from the ray’s origin to the intersection with the THREE.Plane
+  			// compute the distance from the ray's origin to the intersection with the THREE.Plane
 
   			const t = ( vD !== 0 ) ? ( - vN / vD ) : 0;
 

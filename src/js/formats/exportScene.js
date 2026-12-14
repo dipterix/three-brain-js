@@ -53,12 +53,14 @@ const exporterList = {
   }
 }
 
-function exportScene( scene, type, options = {} ) {
+// `fileName`: the downloaded file's name, extension included; the other
+// options go to the exporter
+function exportScene( scene, type, { fileName, ...options } = {} ) {
 
   const exporterConfig = exporterList[ type ];
   const exporter = new exporterConfig.cls();
   const opt = Object.assign( Object.assign({}, exporterConfig.opt), options );
-  const filename = `rave-model3D.${exporterConfig.ext}`;
+  const filename = fileName ?? `rave-model3D.${exporterConfig.ext}`;
 
   let exported = false;
 

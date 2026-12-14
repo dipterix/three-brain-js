@@ -6,7 +6,10 @@ function registerPresetCoordinateCompass( ViewerControlCenter ){
 
   ViewerControlCenter.prototype.addPreset_compass = function(){
     const folderName = CONSTANTS.FOLDERS[ 'toggle-helpper' ];
-    this.gui.addController('Display Coordinates', true, { folderName : folderName })
+    this.gui.addController('Display Coordinates', true, {
+      folderName : folderName,
+      tooltip : { description : "Show or hide the orientation compass." },
+    })
       .onChange((v) => {
 
         if( v ) {

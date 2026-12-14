@@ -26,20 +26,7 @@ class CanvasStateJSONHandler extends FileDataHandler {
     }
     const cameraData = parsedData.cameraState;
     if( cameraData && typeof cameraData === "object" ) {
-      if( cameraData.target ) {
-        app.canvas.mainCamera.lookAt( cameraData.target );
-      }
-      if( cameraData.up ) {
-        app.canvas.mainCamera.up.copy( cameraData.up );
-      }
-      if( typeof cameraData.zoom === "number" ) {
-        app.canvas.mainCamera.zoom = cameraData.zoom;
-      }
-      if( cameraData.position ) {
-        cameraData.position.updateProjection = false;
-        app.canvas.mainCamera.setPosition( cameraData.position );
-      }
-      app.canvas.mainCamera.updateProjectionMatrix();
+      app.canvas.mainCamera.setState( cameraData );
     }
   }
 

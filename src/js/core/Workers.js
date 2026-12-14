@@ -26,7 +26,7 @@ const workerScriptObjectURLs = new Map();
 /**
  * The URL to hand `new Worker()`: a path as given, or an object URL holding the
  * worker embedded in the page. `null` when the page claims an embedded worker
- * it does not carry — an old saved page opened with a newer bundle.
+ * it does not carry: an old saved page opened with a newer bundle.
  */
 function resolveWorkerScript( workerScript ) {
   if( typeof workerScript !== "string" || workerScript === "" ) { return null; }
@@ -416,7 +416,7 @@ class WorkerPool {
           throw e;
         } catch (e) {
           // `_muffle` marks the one error that means "all workers are busy,
-          // wait for one" — anything else (above all a worker that cannot be
+          // wait for one"; anything else (above all a worker that cannot be
           // built) has to reject, or this promise never settles and the
           // caller's fallback never runs.
           if( !e || e._muffle !== true ) {

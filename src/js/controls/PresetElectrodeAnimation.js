@@ -1,12 +1,39 @@
 import { get_or_default } from '../utils.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { CONSTANTS } from '../core/constants.js';
 import { set_visibility } from '../utils.js';
-import { testColorString } from '../utility/color.js';
+import { testColorString } from '../utils/color.js';
 
 // 15. animation, play/pause, speed, clips...
 
 const CanvasState = CONSTANTS.CANVAS_RENDER_STATE;
+
+// "a,b" -> numbers; a leading `x` (spaces allowed) marks multiples
+function parseNumbers( text ) {
+  let s = `${ text ?? "" }`.trim();
+  const relative = /^x/i.test( s );
+  if( relative ) { s = s.slice( 1 ); }
+  const numbers = s.split( ',' ).map( x => parseFloat( x ) ).filter( x => !isNaN( x ) );
+  return { numbers, relative };
+}
+
+// `Radius Range`, read as `Display Range` is: one number v means -|v|,|v|;
+// blank or 0 means the variable's own range (null)
+function parseRadiusRange( text ) {
+  const v = parseNumbers( text ).numbers;
+  if( v.length === 0 || ( v.length === 1 && v[0] === 0 ) ) { return null; }
+  if( v.length === 1 ) { return [ -Math.abs( v[0] ), Math.abs( v[0] ) ]; }
+  return [ v[0], v[1] ];
+}
+
+// `Radius Ratio`: radii in mm at the two range ends, or multiples of each
+// contact's own radius with a leading `x`; one number sizes every contact
+// alike, blank keeps their radii (null)
+function parseRadiusRatio( text ) {
+  const { numbers, relative } = parseNumbers( text );
+  if( numbers.length === 0 ) { return { ratio : null, relative : false }; }
+  return { ratio : [ numbers[0], numbers[ numbers.length > 1 ? 1 : 0 ] ], relative : relative };
+}
 
 function registerPresetElectrodeAnimation( ViewerControlCenter ){
 
@@ -67,7 +94,8 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
    * electrode, a discrete colormap, or a track with a single time point.
    *
    * The series is the electrode's stored keyframes for the displayed variable,
-   * which is the same data the animation colors by.
+   * which is the same data the animation colors by. On a multi-contact
+   * electrode it is the focused contact's; focusing another contact redraws it.
    */
   ViewerControlCenter.prototype.updateElectrodeActivityGraph = function(){
     const graph = this.ctrlClipGraph;
@@ -90,8 +118,13 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     const colorMap = this.canvas.switchColorMap( variableName, false );
     if( !colorMap || !colorMap.isContinuous ) { return graph.hide(); }
 
+    // A multi-contact electrode stores one value per contact at each time, in
+    // contact order (the order `updateColors` paints them). Plot the focused
+    // contact; a sphere electrode has a single contact, at index 0.
+    const contact = Math.max( instance.state.focusedContact, 0 );
     const times = keyFrames.map( frame => frame[0] );
-    const values = keyFrames.map( frame => frame[1] );
+    const values = keyFrames.map( frame =>
+      Array.isArray( frame[1] ) ? frame[1][ contact ] : frame[1] );
 
     graph.setData( values, times );
     if( !graph.hasData ) { return graph.hide(); }
@@ -99,6 +132,18 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     graph.setValue( this.animParameters.time );
     // graph.name( `${ instance.label ?? 'Electrode' } - ${ variableName }` );
     return graph.show();
+  }
+
+  /**
+   * `Radius Value` choices: `[None]` and every continuous variable, since only
+   * values on a scale can map onto radii.
+   */
+  ViewerControlCenter.prototype.radiusVariableNames = function(){
+    const names = [ '[None]' ];
+    this.canvas.colorMaps.forEach( ( cmap, name ) => {
+      if( cmap.isContinuous && !name.startsWith( '[' ) ) { names.push( name ); }
+    });
+    return names;
   }
 
   ViewerControlCenter.prototype.addPreset_animation = function(){
@@ -163,7 +208,12 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     // own time axis. Hidden until there is something to draw: it needs a
     // focused electrode, a continuous colormap, and more than one time point.
     this.ctrlClipGraph = this.gui
-      .addLineGraph( 'Display Data (Graph)', { folderName : folderName } )
+      .addLineGraph( 'Display Data (Graph)', {
+        folderName : folderName,
+        tooltip : {
+          description : "The selected contact's data over time; the line marks the current time.",
+        },
+      } )
       .hide();
 
     this.updateElectrodeActivityGraph();
@@ -176,7 +226,13 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.ctrlDisplayRange = this.gui
       .addController(
         'Display Range', '',
-        { folderName : folderName , object : this.animParameters.object })
+        {
+          folderName : folderName , object : this.animParameters.object,
+          tooltip : {
+            description : "Values at the two ends of the color map, such as -10, 10; blank uses " +
+              "the range of the data.",
+          },
+        })
       .onChange((v) => {
 
         const dataName = this.ctrlClipName.getValue();
@@ -257,7 +313,13 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.ctrlThresholdRange = this.gui
       .addController(
         'Threshold Range', '',
-        { folderName : folderName , object : this.animParameters.object })
+        {
+          folderName : folderName , object : this.animParameters.object,
+          tooltip : {
+            description : "The values that pass the threshold: numbers for continuous data (see " +
+              "Threshold Method), or names separated by | for categories.",
+          },
+        })
       .onChange((v) => {
         const is_continuous = this.canvas.get_state( 'threshold_type', 'discrete') == 'continuous';
         v = `${ v }`;
@@ -296,7 +358,13 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.gui
       .addController(
         'Threshold Method', '|v| >= T1',
-        { folderName : folderName, args : CONSTANTS.THRESHOLD_OPERATORS })
+        {
+          folderName : folderName, args : CONSTANTS.THRESHOLD_OPERATORS,
+          tooltip : {
+            description : "How Threshold Range applies to continuous data, such as |v| >= T1 or " +
+              "v in [T1, T2].",
+          },
+        })
       .onChange((v) => {
         const isContinuous = this.canvas.get_state( 'threshold_type', 'discrete') == 'continuous';
         if( isContinuous ){
@@ -323,7 +391,8 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_SYNC_THRESHOLD,
         name    : 'Threshold Data',
         folderName : folderName,
-        title   : `Set threshold for contacts to be colored/visible.`
+        description : "Threshold by the data on display: contacts outside Threshold Range" +
+          " lose their color.",
       },
       callback  : () => {
         const currentThresholdRange = this.ctrlThresholdRange.getValue();
@@ -338,7 +407,11 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         'Additional Data', '[None]',
         {
           folderName : folderName, args : names ,
-          object : this.animParameters.object })
+          object : this.animParameters.object,
+          tooltip : {
+            description : "Another data to list, with its value, in the selected contact's " +
+              "information.",
+          } })
       .onChange( (v) => {
         if( !names.includes(v) ) { return; }
         this.canvas.set_state('additional_display_variable', v);
@@ -347,12 +420,69 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         this.canvas.needsUpdate = true;
       });
 
+    // Contact sizes from a continuous variable; see `ViewerCanvas.setElectrodeRadius`
+    this.ctrlRadiusVariable = this.gui
+      .addController(
+        'Radius Value', '[None]',
+        {
+          folderName : folderName, args : this.radiusVariableNames(),
+          tooltip : { description : "Continuous variable that sets the contact radius" }
+        })
+      .onChange((v) => {
+        if( !this.ctrlRadiusVariable._allChoices.includes(v) ) { return; }
+        const config = this.canvas.setElectrodeRadius({ variable : v, range : null });
+        if( config.range ) {
+          this.ctrlRadiusRange
+            .setValue( `${ config.range[0].toPrecision(4) },${ config.range[1].toPrecision(4) }` )
+            .show();
+          this.ctrlRadiusRatio.show();
+        } else {
+          this.ctrlRadiusRange.setValue( "" ).hide();
+          this.ctrlRadiusRatio.hide();
+        }
+        this.broadcast();
+        this.canvas.needsUpdate = true;
+      });
+    this.ctrlRadiusVariable._allChoices = this.radiusVariableNames();
+
+    this.ctrlRadiusRange = this.gui
+      .addController(
+        'Radius Range', '',
+        {
+          folderName : folderName,
+          tooltip : { description : "Values mapped to the two radii, as min,max; blank uses the variable's range" }
+        })
+      .onChange((v) => {
+        this.canvas.setElectrodeRadius({ range : parseRadiusRange( v ) });
+        this.broadcast();
+        this.canvas.needsUpdate = true;
+      })
+      .hide();
+
+    this.ctrlRadiusRatio = this.gui
+      .addController(
+        'Radius Ratio', '',
+        {
+          folderName : folderName,
+          tooltip : { description : "Radii in mm at the two ends of the range, e.g. 0.1,2: the middle value gets the middle radius, log-spaced on each side; x0.5,2 for multiples of each contact's radius; blank keeps the radius" }
+        })
+      .onChange((v) => {
+        this.canvas.setElectrodeRadius( parseRadiusRatio( v ) );
+        this.broadcast();
+        this.canvas.needsUpdate = true;
+      })
+      .hide();
+
+    // the panel starts without sizing, and so do the electrodes
+    this.canvas.setElectrodeRadius({ variable : '[None]', ratio : null, relative : false });
+
     this.gui
       .addController(
         'Inactive Color', '#c2c2c2',
         {
           isColor: true,
-          folderName : folderName
+          folderName : folderName,
+          tooltip : { description : "Color of contacts that have no value to show." }
         })
       .onChange( (v) => {
         v = testColorString(v);
@@ -399,13 +529,19 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
             'x 5':5
           },
           folderName : folderName,
-          object : this.animParameters.object
+          object : this.animParameters.object,
+          tooltip : { description : "How fast the time series plays." }
         }
       );
 
     this.ctrlAnimTime = this.gui
       .addController( 'Time', this.animParameters.min,
-                      { folderName : folderName, object : this.animParameters.object })
+                      {
+                        folderName : folderName, object : this.animParameters.object,
+                        tooltip : {
+                          description : "The time shown; drag to move through the data.",
+                        },
+                      })
       .min( this.animParameters.min )
       .max( this.animParameters.max )
       .step( step ).decimals( 3 ).onChange((v) => {
@@ -427,6 +563,7 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_TOGGLE_ANIMATION,
         name    : 'Play/Pause',
         folderName : folderName,
+        description : "Play or pause the time series.",
       },
       callback  : () => {
         const isPlaying = this.ctrlAnimPlay.getValue();
@@ -444,6 +581,7 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
         key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_ANIMATION,
         name    : 'Display Data',
         folderName : folderName,
+        description : "Show the next (d) or previous (D) data on the contacts.",
       },
       callback  : ( event ) => {
         const names = this.animClipNames;
@@ -467,7 +605,15 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.gui
       .addController(
         'Video Mode', "muted", {
-          folderName: folderName, args : ["hidden", "muted", "normal"]
+          folderName: folderName, args : ["hidden", "muted", "normal"],
+          tooltip : {
+            description : [
+              "How to show the video that plays along with the data, if there is one:",
+              "  - 'hidden': do not show it",
+              "  - 'muted': show it without sound",
+              "  - 'normal': show it with sound",
+            ].join("\n"),
+          }
         })
       .onChange((v) => {
         if( v === undefined || v === "hidden" ){
@@ -487,7 +633,10 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.ctrlLegendVisible = this.gui
       .addController(
         'Show Legend', true,
-        { folderName: folderName, object : this.animParameters.object })
+        {
+          folderName: folderName, object : this.animParameters.object,
+          tooltip : { description : "Show or hide the color legend." },
+        })
       .onChange((v) => {
         this.broadcast();
         this.canvas.needsUpdate = true;
@@ -496,7 +645,10 @@ function registerPresetElectrodeAnimation( ViewerControlCenter ){
     this.ctrlRenderTimestamp = this.gui
       .addController(
         'Show Time', true,
-        { folderName: folderName, object : this.animParameters.object })
+        {
+          folderName: folderName, object : this.animParameters.object,
+          tooltip : { description : "Show or hide the current time on the viewer." },
+        })
       .onChange((v) => {
         // this.fire_change({ 'render_timestamp' : v });
         this.broadcast();

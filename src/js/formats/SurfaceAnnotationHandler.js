@@ -1,6 +1,6 @@
 import { CONSTANTS } from '../core/constants.js';
 import { FileDataHandler } from './FileDataHandler.js';
-import { normalizeImageName } from '../utility/normalizeImageName.js';
+import { normalizeImageName } from '../utils/normalizeImageName.js';
 import { SHARED_SETTINGS } from '../core/SharedSettings.js';
 
 class SurfaceAnnotationHandler extends FileDataHandler {

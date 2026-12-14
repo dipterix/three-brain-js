@@ -1,5 +1,5 @@
 import { get_element_size, get_or_default } from '../utils.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import { registerRigidPoints } from '../Math/svd.js';
 import { CONSTANTS } from '../core/constants.js';
 import {
@@ -561,7 +561,8 @@ function createBuiltinGeometry (type, {
 
     default: {
       type = "SphereGeometry";
-      geom = new SphereGeometry( radius, 10, 6 );
+      // 16 x 12: at 10 x 6 the outline ring showed the mesh's faces
+      geom = new SphereGeometry( radius, 16, 12 );
       geom.parameters.size = geom.parameters.radius;
       contactCenter[0].radius = radius;
       // remove UV
@@ -828,11 +829,14 @@ class ElasticGeometry extends BufferGeometry {
 
     }
 
-    // Also check if normal needs update, only when normal is set
     try {
       this.computeBoundingSphere();
 
-      if( this.getAttribute("normal") ) {
+      // Bending changes the normals, a translation does not: a shape that
+      // cannot bend keeps the normals it was built with. Recomputed, they
+      // would split along a seam of duplicated vertices, such as a sphere's,
+      // and notch the outline ring there
+      if( this.morphAvailable && this.getAttribute("normal") ) {
         this.computeVertexNormals();
       }
     } catch (e) {}

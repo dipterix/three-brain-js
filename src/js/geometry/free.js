@@ -4,14 +4,14 @@ import { DoubleSide, FrontSide, BufferAttribute, DataTexture, NearestFilter,
          BufferGeometry, Mesh, Data3DTexture, Color, Vector4 } from 'three';
 import { CONSTANTS } from '../core/constants.js';
 import { to_array, min2, sub2, setShaderProperty } from '../utils.js';
-import { asArray } from '../utility/asArray.js';
+import { asArray } from '../utils/asArray.js';
 import {
   SurfacePhysicalMaterial, SurfaceLambertMaterial, createSurfaceMaterialOptions
 } from '../shaders/SurfaceMaterial.js';
 import { Lut } from '../core/CustomLut.js'
 import { NamedLut } from '../core/NamedLut.js'
 import { buildBoundsTreeAsync } from '../Math/meshBVH.js';
-import { formatDataValue } from '../utility/formatDataValue.js';
+import { formatDataValue } from '../utils/formatDataValue.js';
 
 // Cache key for the un-morphed surface.
 const BASE_MORPH_KEY = "__base__";
@@ -1811,12 +1811,12 @@ function gen_free(g, canvas){
     scanner
 
      canvas.getTransforms("mni152_b")
-        MNI305_tkrRAS: Object { elements: (16) […] }
-        Norig: Object { elements: (16) […] }
-        Torig: Object { elements: (16) […] }
-        tkrRAS_MNI305: Object { elements: (16) […] }
-        tkrRAS_Scanner: Object { elements: (16) […] }
-        xfm: Object { elements: (16) […] }
+        MNI305_tkrRAS: Object { elements: (16) [...] }
+        Norig: Object { elements: (16) [...] }
+        Torig: Object { elements: (16) [...] }
+        tkrRAS_MNI305: Object { elements: (16) [...] }
+        tkrRAS_Scanner: Object { elements: (16) [...] }
+        xfm: Object { elements: (16) [...] }
     */
     if( typeof space === "string" ) {
       const subjectMatrices = canvas.getTransforms( subjectCode );

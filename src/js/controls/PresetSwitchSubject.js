@@ -13,7 +13,10 @@ function registerPresetSwitchSubject( ViewerControlCenter ){
     if( subjectIDs.length > 0 ){
       let targetSubject = this.canvas.get_state( 'target_subject' ) || subjectIDs[0];
       this.gui
-        .addController('Subject', "/", { folderName : folderName, args : subjectIDs })
+        .addController('Subject', "/", {
+          folderName : folderName, args : subjectIDs,
+          tooltip : { description : "Choose whose brain is shown." },
+        })
         .onChange((v) => {
           if( !subjectIDs.includes(v) ) { return; }
           this.canvas.switch_subject( v );

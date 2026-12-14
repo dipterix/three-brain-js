@@ -1,7 +1,7 @@
 import { CONSTANTS } from '../core/constants.js';
 import { FileDataHandler } from './FileDataHandler.js';
 import { gen_free } from '../geometry/free.js';
-import { normalizeImageName, getColorFromFilename } from '../utility/normalizeImageName.js';
+import { normalizeImageName, getColorFromFilename } from '../utils/normalizeImageName.js';
 
 class SurfaceHandler extends FileDataHandler {
 

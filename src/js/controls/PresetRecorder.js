@@ -1,8 +1,6 @@
 import { CONSTANTS } from '../core/constants.js';
 import { CCanvasRecorder } from '../capture/CCanvasRecorder.js';
 import { PDFContext } from '../core/context.js';
-import { exportScene } from '../formats/exportScene.js'
-import { getMaxTextureSize } from '../core/createRenderer.js';
 
 // 2. Record Videos
 function formatLocalYYMMDDTHHmmss(date) {
@@ -22,7 +20,10 @@ function registerPresetRecorder( ViewerControlCenter ){
 
   ViewerControlCenter.prototype.addPreset_recorder = function(){
     const folder_name = CONSTANTS.FOLDERS[ 'video-recorder' ];
-    this.gui.addController('Record', false, {folder_name: folder_name })
+    this.gui.addController('Record', false, {
+      folder_name: folder_name,
+      tooltip : { description : "Record a video of the viewer; untick to stop and download it." },
+    })
       .onChange((v) =>{
 
         if(v){
@@ -105,7 +106,6 @@ function registerPresetRecorder( ViewerControlCenter ){
       // copy the main_renderer context
       pdf_wrapper.background_color = this.canvas.background_color;
 
-      this.canvas.mainRendererInterface.clear();
       this.canvas.mainRendererInterface.render( this.canvas.scene, this.canvas.mainCamera );
       pdf_wrapper.draw_image( glCanvas, sideWidth, 0, mainWidth, totalHeight );
 
@@ -169,18 +169,9 @@ function registerPresetRecorder( ViewerControlCenter ){
 
       pdf_wrapper.renderTarget.save(fileName);
       // pdf_wrapper.renderTarget.save(`[threeBrain] ${_d}.pdf`);
-    }, {folder_name: folder_name });
-
-    this.gui.addController('Download GLTF', async () => {
-      await this.canvas.rendererInitialized;
-      const scene = this.canvas.cloneForExporter();
-      exportScene(
-        scene,
-        "GLB",
-        {
-          maxTextureSize: getMaxTextureSize( this.canvas.main_renderer ),
-        }
-      );
+    }, {
+      folder_name: folder_name,
+      tooltip : { description : "Download a PDF picture of the viewer, with the slice panels." },
     });
 
   };

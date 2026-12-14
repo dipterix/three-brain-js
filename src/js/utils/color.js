@@ -109,8 +109,8 @@ function randomColor( seedString ) {
     const seed = hashString( seedstr );
     const rand = seededRandom(seed);
     const h = rand();     // Hue: 0-1
-    const s = rand() + 0.6; // Saturation: 60–100%
-    const l = rand() * 0.3 + 0.4; // Lightness: 40–70%
+    const s = rand() + 0.6; // Saturation: 60-100%
+    const l = rand() * 0.3 + 0.4; // Lightness: 40-70%
     return '#' + _color.setHSL(h, s, l).getHexString();
   }
   let color = Math.floor(Math.random()*16777215).toString(16);

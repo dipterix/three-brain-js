@@ -402,7 +402,7 @@ function readOversized( data, compressed, header, limits ) {
   const dims = [ header.dims[1], header.dims[2], header.dims[3] ];
   const datatype = header.datatypeCode;
   const type = SAMPLED_TYPES[ datatype ];
-  const shapeText = dims.join( "×" );
+  const shapeText = dims.join( "x" );
   if( !type ) {
     throw new Error( `NiftiImage: cannot read the ${ shapeText } volume: datatype ${ datatype } is not supported for volumes this large.` );
   }
@@ -449,7 +449,7 @@ function readOversized( data, compressed, header, limits ) {
   } : null;
 
   const what = step === 'core' ? "its non-zero core" : ( step === 'crop' ? "it, cropped to its non-zero core" : "it" );
-  console.warn( `NiftiImage: the ${ shapeText } volume is over the viewer's limits (${ maxVoxels } voxels, ${ maxAxis } per axis): read ${ what } every (${ plan.stride.join( ", " ) }) voxels, from (${ plan.offset.join( ", " ) }), as ${ plan.shape.join( "×" ) }.` );
+  console.warn( `NiftiImage: the ${ shapeText } volume is over the viewer's limits (${ maxVoxels } voxels, ${ maxAxis } per axis): read ${ what } every (${ plan.stride.join( ", " ) }) voxels, from (${ plan.offset.join( ", " ) }), as ${ plan.shape.join( "x" ) }.` );
 
   return {
     image : image,

@@ -30,6 +30,8 @@ import { ViewerApp } from './core/ViewerApp.js';
 import { StorageCache } from './core/StorageCache.js';
 import { GeometryFactory } from './core/GeometryFactory.js';
 import { getThreeBrainInstance } from './geometry/abstract.js';
+import { ViewerAppPlugin, BookmarkPlugin, Plugins } from './core/ViewerAppPlugin.js';
+import { ControllerBookmarkPlugin } from './plugins/ControllerBookmarkPlugin.js';
 
 // Formats
 import { MGHImage } from './formats/MGHImage.js';
@@ -47,6 +49,7 @@ import { workerPool } from './core/Workers.js';
 
 // Addons
 import { RShinyDriver } from './drivers/RShinyDriver.js';
+import { WebSocketDriver } from './drivers/WebSocketDriver.js';
 import { DemoBackground } from './ext/DynamicBackground.js';
 import { renderMatCapToCanvas, createMatCapTexture, MatCapPresets } from './utils/createMatCapTexture.js';
 import css from '../css/dipterix.css';
@@ -98,7 +101,8 @@ const DevTools = {
 };
 
 const Drivers = {
-  Shiny : RShinyDriver
+  Shiny     : RShinyDriver,
+  WebSocket : WebSocketDriver,
 };
 
 const Importers = {
@@ -120,6 +124,13 @@ const Exporters = {
 
 const Workers = workerPool;
 
+// The plugin classes a bookmark script can find by name, and the ones to extend
+// for a plugin of your own (see `BookmarkPlugin`). Frozen, so that a class of
+// your own is never mistaken for one every page has.
+Object.freeze( Object.assign( Plugins, {
+  ViewerAppPlugin, BookmarkPlugin, ControllerBookmarkPlugin,
+}));
+
 // Which build is running: the `package.json` version and when webpack built
 // this bundle (both are filled in by webpack.config.js)
 const VERSIONS = {
@@ -130,5 +141,5 @@ const VERSIONS = {
 export { 
   ViewerApp, ViewerWrapper, StorageCache, Importers, Exporters, Constants, 
   SharedSettings, Drivers, ExternLibs, Workers, GeometryFactory, DevTools,
-  VERSIONS
+  Plugins, VERSIONS
 };
