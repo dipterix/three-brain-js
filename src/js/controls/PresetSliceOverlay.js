@@ -201,13 +201,8 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
     this.canvas.set_state("sideCameraRadiographic", false);
 
 
-    this.gui.addController( 'Crosshair Gap', 0.0, {
-      folderName: folderName,
-      tooltip : {
-        description : "Leave a gap in the middle of the crosshair so it does not cover the spot; " +
-          "the largest value hides the crosshair.",
-      },
-    })
+    const controllerCrosshairGap = this.gui
+      .addController( 'Crosshair Gap', 0.0, { folderName: folderName })
       .min(0).max(50).step(1)
       .onChange(v => {
         if ( typeof v === "number" && v >= 0 && v < 100 ) {
@@ -218,6 +213,34 @@ function registerPresetSliceOverlay( ViewerControlCenter ){
           this.broadcast();
         }
       });
+
+    // `g`/`G` step to the next wider/narrower preset gap, starting over past
+    // either end; a gap between presets steps to the nearest one that way
+    this.bindKeyboard({
+      codes     : CONSTANTS.KEY_CYCLE_CROSSHAIR_GAP,
+      ctrlKey   : false,
+      altKey    : false,
+      metaKey   : false,
+      tooltip   : {
+        key     : CONSTANTS.TOOLTIPS.KEY_CYCLE_CROSSHAIR_GAP,
+        name    : 'Crosshair Gap',
+        folderName : folderName,
+        description : "Leave a gap in the middle of the crosshair so it does not cover the spot; " +
+          "the largest value hides the crosshair. Widen (g) or narrow (G) it step by step, " +
+          "starting over past either end.",
+      },
+      callback  : ( event ) => {
+        const presets = CONSTANTS.CROSSHAIR_GAP_PRESETS;
+        const gap = controllerCrosshairGap.getValue();
+        let next;
+        if( event.shiftKey ) {
+          next = presets.filter( p => p < gap ).pop() ?? presets[ presets.length - 1 ];
+        } else {
+          next = presets.find( p => p > gap ) ?? presets[ 0 ];
+        }
+        controllerCrosshairGap.setValue( next );
+      }
+    });
   };
 
   ViewerControlCenter.prototype.addPreset_resetSidePanel = function(){

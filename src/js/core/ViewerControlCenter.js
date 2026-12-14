@@ -362,7 +362,7 @@ class ViewerControlCenter extends EventDispatcher {
       }
     })
 
-    // `z/Z` to zoom-in/out
+    // `z/Z` zoom out/in the slice panel under the pointer, else the 3D view
     this.bindKeyboard({
       codes     : CONSTANTS.KEY_ZOOM,
       // shiftKey  : false,
@@ -374,7 +374,8 @@ class ViewerControlCenter extends EventDispatcher {
         key        : CONSTANTS.TOOLTIPS.KEY_ZOOM,
         name       : 'Zoom out / in',
         folderName : CONSTANTS.FOLDERS[ 'reset-main-camera' ],
-        description : "Zoom the 3D view out (z) or in (Z).",
+        description : "Zoom out (z) or in (Z) on the slice panel under the pointer; " +
+          "anywhere else, on the 3D view.",
       },
       callback  : ( event ) => {
 

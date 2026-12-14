@@ -53,6 +53,12 @@ CONSTANTS.SIDE_CAMERA_MAX_ZOOM = 40;
 CONSTANTS.SIDE_CAMERA_MIN_ZOOM = 1.0;
 CONSTANTS.SIDE_CAMERA_ZOOM_SPEED = 1.5;
 
+/* ------------------------------------ Crosshair constants ------------------------------------ */
+
+// `g`/`G` step the `Crosshair Gap` through these sizes (mm), ascending; 50 is the
+// controller's maximum, which hides the crosshair
+CONSTANTS.CROSSHAIR_GAP_PRESETS = [ 0, 1, 2, 4, 8, 50 ];
+
 /* ------------------------------------ Volume size limits ------------------------------------
   `NiftiImage` (`formats/NIfTIImage.js`) never returns a volume larger than
   these: a bigger file is read decimated, and its non-zero core re-read at a
@@ -102,6 +108,7 @@ CONSTANTS.KEY_HIDDEN_FEATURES         = "KeyH";         // `cmd+opt+shift+H` - H
 CONSTANTS.KEY_SIDE_PANEL              = "KeyP";         // `p` - toggle side panel
 CONSTANTS.KEY_ZOOM                    = "KeyZ";         // `z/⇧Z` - zoom out/in
 CONSTANTS.KEY_CYCLE_SLICE_MODE        = "KeyM";         // `m` - cycle through slice mode
+CONSTANTS.KEY_CYCLE_CROSSHAIR_GAP     = "KeyG";         // `g/G` - next/previous crosshair gap
 CONSTANTS.KEY_CYCLE_VIEW_LAYOUT       = "KeyL";         // `l` - cycle through view layouts
 CONSTANTS.KEY_CYCLE_LEFT              = "BracketLeft";  // `[` - cycle through left hemisphere material
 CONSTANTS.KEY_CYCLE_RIGHT             = "BracketRight"; // `]` - cycle through right hemisphere material
@@ -142,6 +149,7 @@ CONSTANTS.TOOLTIPS = {};
 CONSTANTS.TOOLTIPS.KEY_SIDE_PANEL              = "p";
 CONSTANTS.TOOLTIPS.KEY_ZOOM                    = "z/Z";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_SLICE_MODE        = "m";
+CONSTANTS.TOOLTIPS.KEY_CYCLE_CROSSHAIR_GAP     = "g/G";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_VIEW_LAYOUT       = "l";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_LEFT              = "[";
 CONSTANTS.TOOLTIPS.KEY_CYCLE_RIGHT             = "]";
