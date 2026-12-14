@@ -7,3 +7,14 @@
 node_modules
 three-brain-js.Rproj
 package-lock.json
+lil-gui
+README.html
+.positai
+WEBGPU-MIGRATION.md
+webgpu-migration/
+MAIN-TODO.md
+.claude
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+plans.md
