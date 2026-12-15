@@ -150,8 +150,8 @@ class StageTransition {
     this._loops = this.loops;
 
     if( this.enableRecording ) {
-      const controller = this.app.controllerGUI.getController("Record");
-      if(!controller.isfake && !controller.getValue()) {
+      const controller = this.app.controllerGUI?.getController("Record");
+      if(controller && !controller.isfake && !controller.getValue()) {
         controller.setValue(true);
       }
     }
@@ -164,10 +164,9 @@ class StageTransition {
     this._running = false;
 
     if( this.enableRecording ) {
-      const controller = this.app.controllerGUI.getController("Record");
-      if(!controller.isfake && controller.getValue()) {
-        controller.setValue(false);
-      }
+      this.app.controllerGUI
+        ?.getController("Record")
+        ?.setValue(false);
     }
   }
 
@@ -269,8 +268,8 @@ class StageTransition {
     // set immediate controllers right now
     const immediateControllerData = [];
     for(let name in immediateControllers) {
-      const controller = this.app.controllerGUI.getController(name);
-      if(!controller.isfake) {
+      const controller = this.app.controllerGUI?.getController(name);
+      if(controller && !controller.isfake) {
         immediateControllerData.push({
           name  : name,
           value : immediateControllers[name],
@@ -293,8 +292,8 @@ class StageTransition {
     finishControllers.length = 0;
 
     for(let name in animatedControllers) {
-      const controller = this.app.controllerGUI.getController(name);
-      if(controller.isfake) {
+      const controller = this.app.controllerGUI?.getController(name);
+      if(!controller || controller.isfake) {
         continue;
       }
       startControllers.push({
@@ -425,8 +424,8 @@ class StageTransition {
       const delayedControllerData = [],
             delayedControllers = stageData.controllers.delayed;
       for(let name in delayedControllers) {
-        const controller = this.app.controllerGUI.getController(name);
-        if(!controller.isfake) {
+        const controller = this.app.controllerGUI?.getController(name);
+        if(controller && !controller.isfake) {
           delayedControllerData.push({
             name  : name,
             value : delayedControllers[name],

@@ -496,9 +496,9 @@ class ViewerDriver {
   // ---- commands ---------------------------------------------------------------
 
   driveBackground( color ) {
-    const c = asColor( color, new Color() );
-    const controller = this.app.controllerGUI.getController('Background Color');
-    controller.setValue( color );
+    this.app.controllerGUI
+      ?.getController('Background Color')
+      ?.setValue( asColor( color, new Color() ).getHexString() );
   }
 
   driveTitle( title ) {

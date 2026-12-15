@@ -135,8 +135,8 @@ class DemoStage {
 
       // Collect transition Data
       controllerData.transition.forEach(item => {
-        const c = this.app.controllerGUI.getController( item.name );
-        if( c.isfake ) { return; }
+        const c = this.app.controllerGUI?.getController( item.name );
+        if( !c || c.isfake ) { return; }
         const v = c.getValue();
         if( v == item.value ) { return; }
         if( typeof v === "number" ) {
